@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14110f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23c4221b%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%278%27 fill=%27%23f4f0e6%27/%3E%3C/svg%3E">
+<title>Manopole, Vietato rullare</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Bowlby+One&display=swap">
+<style>
+:root{color-scheme:light;--bg:#14110f;--panel:#f4f0e6;--ink:#1d1a17;--mut:#5f574e;--line:#d6cebf;--c:#6b6258;--k:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:var(--bg);color:#fff;font:600 17px/1.35 Barlow,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button,input{font:inherit;min-height:50px;border-radius:8px;border:2px solid var(--line);background:#fffdf8;color:var(--ink);padding:0 14px}
+button{cursor:pointer}button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible{outline:3px solid #2f74ff;outline-offset:2px}
+#sala{min-height:100%;background:var(--panel);color:var(--ink);padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+#sala>*{width:100%;max-width:560px;margin-inline:auto}
+h1{margin:0;font:400 25px/1.05 "Bowlby One",Impact,sans-serif;color:#fff;background:#c4221b;padding:12px 14px 14px;border-radius:7px;box-shadow:inset 0 0 0 2px #c4221b,inset 0 0 0 4px #f4f0e6}
+h2{margin:0 0 6px;font-size:18px}p{margin:0;color:var(--mut);font-weight:500}
+form{display:flex;gap:8px}form input{flex:1;-webkit-user-select:text;user-select:text}
+.go{background:#f2b90f;border-color:#c79200;font:400 20px/1 "Bowlby One",Impact,sans-serif;min-height:58px;width:100%}.go:disabled{background:#e4dac6;border-color:var(--line);color:var(--mut)}
+#sq{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sq button{min-height:84px;text-align:left;padding:10px 12px;border:4px solid transparent;font-size:19px;font-weight:700}#sq button[aria-pressed=true]{border-color:#f2b90f;box-shadow:0 0 0 2px var(--ink)}#sq small{display:block;font-weight:500;font-size:15px}#sq button:disabled{opacity:.5}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:8px}.due button{text-align:left;line-height:1.2;padding:8px 12px}.due small{display:block;color:var(--mut);font-weight:500}
+.mv{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-top:1px solid var(--line);align-items:center}.mv b{font-size:22px;letter-spacing:5px;margin-right:-5px}
+#gioco{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr;touch-action:none;background:var(--bg)}
+#su{display:flex;align-items:center;gap:10px;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+#su button{min-height:44px;background:#2a2420;color:#f4f0e6;border-color:#554b43;font-size:15px}
+#pt{font:400 24px/1 "Bowlby One",Impact,sans-serif;display:flex;border-radius:6px;overflow:hidden}#pt span{padding:7px 13px 9px}
+#dice{flex:1;text-align:center;font-weight:700;font-size:16px;line-height:1.15;color:#f7dd8c;overflow:hidden}
+#zone{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));position:relative;min-height:0}
+.z{position:relative;background:#211c19;border-radius:12px;overflow:hidden;touch-action:none}
+.z.on{background:#2b2420}
+.z h3{position:absolute;left:50%;top:8px;transform:translateX(-50%);margin:0;padding:3px 12px 4px;border-radius:6px;background:#14110f;white-space:nowrap;font-size:16px;font-weight:700;z-index:2;pointer-events:none}
+.ast{position:absolute;left:50%;top:0;bottom:0;width:16px;margin-left:-8px;background:linear-gradient(90deg,#5d6266,#f3f6f8 35%,#a8adb1 60%,#4d5256)}
+.man{position:absolute;left:50%;top:50%;width:84px;height:148px;margin:-74px 0 0 -42px;border-radius:30px/22px;background:var(--c);will-change:transform;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.man i{position:absolute;inset:0 -60px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.34) 0 3px,rgba(255,255,255,.16) 3px 7px,transparent 7px 21px);will-change:transform}
+.man::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.5),transparent 28%,rgba(255,255,255,.22) 42%,transparent 60%,rgba(0,0,0,.5))}
+.z.tiro .man{filter:brightness(1.5)}
+.av{position:absolute;bottom:10px;font-size:30px;line-height:1;color:#8d7f73;pointer-events:none}.av.a{right:12px}.av.b{left:12px}
+#tieni{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:118px;height:82px;border-radius:41px;background:#f2b90f;border-color:#c79200;font-weight:700;touch-action:none;z-index:3;box-shadow:0 0 0 6px var(--bg)}#tieni.on{background:#fff}
+#seq{position:absolute;left:0;right:0;top:36px;text-align:center;font:400 34px/1 "Bowlby One",Impact,sans-serif;letter-spacing:8px;z-index:3;pointer-events:none;color:#f7c52b;text-shadow:0 2px 6px #000}
+#velo{position:absolute;inset:0;z-index:5;background:rgba(13,11,10,.9);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:16px;text-align:center;border-radius:12px}#velo b{font:400 30px/1.1 "Bowlby One",Impact,sans-serif}#velo .go,#velo button{width:min(300px,100%)}
+#giu{position:fixed;inset:auto 0 0;background:#c4221b;color:#fff;padding:12px 16px;text-align:center;z-index:9}
+@media(min-width:620px){#velo{flex-flow:row wrap}#velo b{width:100%}#velo .go,#velo button{width:220px}}
+/* comandi semplici: a sinistra si scorre, a destra un pulsante grande */
+.passi{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:8px;font-weight:500}.passi li{counter-increment:n;display:block;position:relative;padding:4px 0 4px 42px;min-height:32px;font-size:18px}.passi li::before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:32px;border-radius:6px;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}
+.sem{display:none}.facile .z,.facile #tieni,.facile #seq{display:none}
+.facile #pad{display:block;position:relative;background:#211c19;border-radius:14px;overflow:hidden;touch-action:none;min-height:0}.facile #bot{display:grid;grid-template-rows:1fr 2.4fr;gap:8px;min-height:0}
+.facile #zone{grid-template-columns:1.15fr 1fr;gap:8px}.facile.manc #pad{order:2}.facile.manc #bot{order:1}
+#pad .man{width:128px;margin-left:-64px}#pad .ast{width:20px;margin-left:-10px}
+#sug,#chi2{position:absolute;left:0;right:0;text-align:center;pointer-events:none;font-weight:700}#sug{bottom:14px;font-size:20px;text-shadow:0 2px 6px #000,0 0 3px #000}#chi2{top:12px;font-size:17px;text-shadow:0 2px 6px #000,0 0 3px #000}#sug.via{opacity:0;transition:opacity .4s}
+#tira,#mossa{width:100%;height:100%;touch-action:none;border-radius:16px;border-width:4px;font:400 26px/1 "Bowlby One",Impact,sans-serif}#tira{background:#f2b90f;border-color:#c79200;font-size:clamp(40px,11vmin,72px)}#mossa{background:#fffdf8;border-color:#d6cebf}
+#tira.giu,#mossa.giu{background:#fff;transform:scale(.97)}#mossa:disabled{opacity:.35}#mossa.corre{background:#8be08f;border-color:#3c8f41}
+/* Tira: si tiene per caricare, si trascina su e giù per scegliere l'angolo */
+#tira{position:relative;overflow:hidden}#tira b{position:relative;font-weight:400}#tira .forza{position:absolute;left:0;right:0;bottom:0;height:100%;background:#e8772e;transform:scaleY(0);transform-origin:bottom}#tira.pieno .forza{background:#d63b22}
+#tira .porta{position:absolute;top:10%;bottom:10%;width:34px;border:5px solid #1d1a17;opacity:0}#tira .porta.d{right:12px;border-left:0}#tira .porta.s{left:12px;border-right:0}#tira .porta i{position:absolute;left:-3px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #1d1a17}#tira .porta.s i{left:auto;right:-3px}
+#tira.carica .porta{opacity:1}#tira.carica b{font-size:.62em}#tira.trema .porta i{animation:tr .12s infinite}@keyframes tr{50%{transform:translateX(5px)}}
+#guida{display:none}.prova #guida{display:flex;gap:10px;align-items:center;grid-column:1/-1;background:#f4f0e6;color:var(--ink);border-radius:10px;padding:8px 8px 8px 14px;font-size:18px;line-height:1.2}#guida span{flex:1}#guida b{display:block;color:#c4221b}#guida button{min-height:44px;flex:none}
+.facile.prova #zone{grid-template-rows:auto 1fr}#gioco.prova{grid-template-rows:1fr}.prova #su{display:none}.prova #zone{padding-top:max(6px,env(safe-area-inset-top))}.p0 #bot,.p1 #mossa,.p2 #tira{opacity:.22;pointer-events:none}
+#avv{background:#1d1a17;color:#fff;border-radius:8px;padding:12px 14px;font-size:18px;line-height:1.25}#avv.tu{background:#f2b90f;color:#1d1a17}
+.inc{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:8px 10px;border-radius:6px;line-height:1.2;align-items:center}.inc span:last-child{text-align:right}.inc.ora{background:#f2b90f}.inc.solo{grid-template-columns:1fr}.inc.solo span:last-child{text-align:left}.inc .k{color:var(--mut);font-weight:500}.inc i{font-style:normal}#ser h3{margin:8px 0 2px;font-size:15px;color:var(--mut)}
+#cla table{width:100%;border-collapse:collapse;font-size:16px}#cla th{font-size:14px;color:var(--mut);text-align:right;padding:2px 0 4px 8px}#cla td{padding:6px 0 6px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}#cla th:first-child,#cla td:first-child{text-align:left;padding-left:0}
+@media(orientation:portrait){.facile.prova #zone{grid-template-rows:auto 1.25fr 1fr}}
+@media(prefers-reduced-motion:reduce){#tira.trema .porta i{animation:none}}
+@media(orientation:portrait){.facile #zone{grid-template-columns:1fr;grid-template-rows:1.25fr 1fr}.facile #bot{grid-template-rows:none;grid-template-columns:1fr 1.9fr}#mossa{font-size:20px;padding:0}.facile.manc #bot{grid-template-columns:1.9fr 1fr}.facile.manc #mossa{order:2}.facile.manc #pad{order:0}}
+@media(prefers-reduced-motion:reduce){#sug.via{transition:none}}
+</style></head><body>
+<main id="sala">
+ <h1>Vietato rullare</h1>
+ <section id="chi"><h2>Come ti chiami?</h2><form id="f"><input id="nome" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Il tuo nome"><button>Entra</button></form><label id="cod" hidden style="display:block;margin-top:12px">Codice scritto sullo schermo<input id="stanza" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;margin-top:4px;text-transform:uppercase;letter-spacing:4px;-webkit-user-select:text;user-select:text"></label><p id="nota" role="status" hidden style="margin-top:10px;color:#a51a14;font-weight:600"></p></section>
+ <section id="dentro" hidden>
+  <div style="display:grid;gap:14px">
+   <p id="avv" hidden></p>
+   <div id="sq"><button data-t="0"></button><button data-t="1"></button></div>
+   <button class="go" id="vai">Gioca</button>
+   <button id="scambia" hidden></button>
+   <div id="come"><ol class="passi"><li><b>Scorri su e giù</b> per muovere gli omini</li><li><b>Tira</b>: un tocco calcia. Se lo tieni premuto carichi, e trascinando scegli l'angolo</li><li><b>Mossa</b> ferma la palla e fa un tiro speciale da sola</li></ol><button id="impara" style="width:100%;margin-top:10px">Prova i comandi, un minuto</button></div>
+   <div id="ser" hidden></div>
+   <div id="come2" hidden><p>Un pollice per manopola. Su e giù scorre la stecca, un colpo veloce verso la porta avversaria tira, all'indietro alza gli omini. <span id="verso"></span></p><p style="margin:8px 0">Per le mosse: tieni premuto Tieni e striscia le direzioni con l'altro pollice, poi striscia verso la porta quando la palla arriva.</p><div id="mosse"></div></div>
+   <div class="due"><button id="tab"></button><button id="reg"></button><button id="forma"></button><button id="per"></button><button id="modo"></button><button id="mano"></button></div>
+   <div id="cla" hidden><h2>Classifica</h2><table></table></div>
+  </div>
+ </section>
+</main>
+<div id="gioco" hidden>
+ <div id="su"><div id="pt"><span></span><span></span></div><div id="dice" role="status"></div><button id="pausa">Pausa</button></div>
+ <div id="zone"><div id="guida"><span><b></b><em style="font-style:normal"></em></span><button id="salta">Salta</button></div><div class="z"><h3></h3><div class="ast"></div><div class="man"><i></i></div><span class="av"></span></div><div class="z"><h3></h3><div class="ast"></div><div class="man"><i></i></div><span class="av"></span></div>
+  <div class="sem" id="pad"><div class="ast"></div><div class="man"><i></i></div><span id="sug">Scorri su e giù</span><span id="chi2"></span></div><div class="sem" id="bot"><button id="mossa">Mossa</button><button id="tira" aria-label="Tira"><span class="forza"></span><span class="porta d"><i></i></span><b>Tira</b></button></div>
+  <div id="seq"></div><button id="tieni">Tieni</button>
+  <div id="velo" hidden><b></b><button class="go" id="ripr">Riprendi</button><button id="esci">Torna al menu</button></div></div>
+</div>
+<div id="giu" hidden>Collegamento perso, riprovo…</div>
+<script src="../lib/peerjs.min.js"></script>
+<script src="../lib/rete.js"></script>
+<script>window.ONLINE=true</script>
+<script>
+"use strict";
+const $=q=>document.querySelector(q),mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const prova=new URLSearchParams(location.search).get("id");let id=prova||mem("bil-id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4);mem("bil-id",id)}
+let due=mem("bil-due")==="1",manc=mem("bil-manc")==="1",ws=null,s=null,dentro=false,giocato=false;const manda=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
+$("#nome").value=mem("bil-nome")||"";
+// versione internet: la stanza arriva dal QR, oppure si scrive il codice
+const ONLINE=!!window.ONLINE;let stanza=ONLINE?pulito(location.hash.slice(1)):"";if(ONLINE){$("#cod").hidden=stanza.length===6;if(stanza.length<6)stanza="";addEventListener("hashchange",()=>location.reload())}
+// lo schermo del telefono resta acceso mentre si gioca, dove il browser lo permette
+let luce=null;async function sveglio(){try{if(navigator.wakeLock&&(!luce||luce.released))luce=await navigator.wakeLock.request("screen")}catch{}}
+$("#f").onsubmit=e=>{e.preventDefault();const n=$("#nome").value.trim();if(!n){$("#nome").focus();return}if(ONLINE){const c=pulito(stanza||$("#stanza").value);if(c.length<6){$("#stanza").focus();return}stanza=c}mem("bil-nome",n);$("#nome").blur();sveglio();dentro=true;pieno();collega()};
+function pieno(){const d=document.documentElement;try{const p=d.requestFullscreen&&!document.fullscreenElement&&d.requestFullscreen({navigationUI:"hide"});p&&p.catch&&p.catch(()=>{})}catch{}}
+let conta=0,X=null;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+// tabellone e classifica
+function serata(){const b=$("#ser"),V=X.ser;b.textContent="";b.hidden=!V;if(V){b.append(el("h2","",V.titolo));for(const k of V.gruppi){b.append(el("h3","",k.t));for(const r of k.r){const d=el("div","inc"+(r.ora?" ora":"")+(r.b?"":" solo"));d.append(el("span",r.v===1?"k":"",r.a+(r.b||V.titolo==="Chi vince resta"||k.t==="In fila"?"":", passa il turno")));if(r.b)d.append(el("i","",r.p?r.p.join(" a "):r.ora?"ora":"contro"),el("span",r.v===0?"k":"",r.b));b.append(d)}}}
+  const t=$("#cla table");t.textContent="";$("#cla").hidden=!X.cla.length;const h=el("tr");for(const x of ["Nome","Vinte","Gol","Di mossa","Tornei"])h.append(el("th","",x));t.append(h);for(const[n,v,g,f,m,w]of X.cla){const r=el("tr");for(const x of [n,v+" su "+g,f,m,w])r.append(el("td","",x));t.append(r)}}
+const PASSI=["Scorri su e giù: porta l'omino davanti alla palla, tre volte","Tieni premuto Tira, trascina verso un angolo della porta e lascia","Premi Mossa: ferma la palla e fa il tiro speciale da sola"];
+function collega(){const w=ws=ONLINE?new Canale(stanza,id,mem("bil-nome")||$("#nome").value):new WebSocket(`ws://${location.host}/ws?id=${id}&nome=${encodeURIComponent(mem("bil-nome")||$("#nome").value)}`);
+  w.onopen=()=>{conta=0;$("#giu").hidden=true};w.onmessage=e=>{if(e.data==="0")return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.s){s=m.s;mostra()}if(m.x){X=m.x;serata()}if(m.imparato){mem("bil-imp","1");if(s)mostra()}if(m.v&&navigator.vibrate)try{navigator.vibrate(m.v)}catch{}};
+  w.onclose=()=>{if(ws!==w)return;if(ONLINE&&!s&&(w.assente||conta>1)){ws=null;dentro=false;conta=0;$("#giu").hidden=true;const n=$("#nota");n.hidden=false;n.textContent=w.assente?"Non trovo lo schermo "+stanza+". Controlla che il gioco sia aperto e che il codice sia giusto.":"Questa rete non lascia passare il collegamento. Usa lo stesso Wi-Fi dello schermo, non quello per gli ospiti.";$("#cod").hidden=false;$("#stanza").value=stanza;stanza="";return}testo($("#giu"),s?"Collegamento perso, riprovo…":"Mi collego allo schermo…");$("#giu").hidden=false;setTimeout(()=>{if(ws===w)collega()},Math.min(2500,400+300*conta++))}}
+setInterval(()=>{if(ws&&ws.readyState===1)ws.send("0")},2500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dentro)sveglio();if(!document.hidden&&dentro&&ws&&ws.readyState>1)collega()});
+
+const FR={s:["↑","↓"]},avanti=()=>s&&s.sq===1?"←":"→",dietro=()=>s&&s.sq===1?"→":"←";
+const MOSSE={frusta:["Frusta","ss"],cinese:["Cinese","sio"],gancio:["Gancio","s"],trascinata:["Trascinata","os"],snake:["Snake","is"]};
+const testo=(q,t)=>{if(q.textContent!==t)q.textContent=t};
+function mostra(){
+  const gioca=s.st==="play"||s.st==="pause";$("#chi").hidden=true;$("#dentro").hidden=false;$("#sala").hidden=gioca&&s.sq>=0;$("#gioco").hidden=!(gioca&&s.sq>=0);
+  document.documentElement.style.setProperty("--c",s.col);document.documentElement.style.setProperty("--k",s.ink);
+  document.querySelectorAll("#sq button").forEach((b,t)=>{b.style.background=s.cols[t];b.style.color=s.inks[t];b.setAttribute("aria-pressed",s.sq===t);b.disabled=s.sq!==t&&s.pieni[t];b.disabled=b.disabled||s.forma!=="una";b.textContent=s.nomi[t];const d=document.createElement("small");d.textContent=s.sq===t?`${s.chi[t]}, tu hai ${s.ruolo}`:s.chi[t]==="PC"?"Libera, gioca il PC":s.chi[t];b.append(d)});
+  $("#scambia").hidden=!s.coppia;testo($("#scambia"),s.ruolo==="difesa"?"Passa in attacco":"Passa in difesa");
+  const multi=s.forma!=="una",avv=$("#avv");$("#vai").disabled=!s.puoi||s.st==="play"||s.st==="pause"||!multi&&s.sq<0;testo($("#vai"),s.st==="play"||s.st==="pause"?"Partita in corso":s.vai||(s.sq<0?"Tutti i posti sono occupati":s.st==="over"?"Rivincita":"Gioca"));
+  avv.hidden=!s.avv;avv.className=multi&&s.sq>=0?"tu":"";testo(avv,s.avv);$("#sq").hidden=multi&&s.sq<0;$("#per").hidden=!multi;$("#impara").disabled=gioca;testo($("#impara"),mem("bil-imp")?"Riprova i comandi":"Prova i comandi, un minuto");
+  const G=$("#gioco"),pr=s.prova;G.className=pr?"prova p"+(pr.fine?3:pr.k):"";if(pr){testo($("#guida b"),pr.fine?"Bravo!":pr.k+1+" di 3");testo($("#guida em"),pr.fine?"Adesso sai giocare":PASSI[pr.k]||"")}
+  $(".porta").className="porta "+(s.sq===1?"s":"d");
+  for(const[k,a,b]of[["#tab","Tavolo",s.tab],["#reg","Regole",s.reg],["#forma","Formula",{una:"Partita singola",resta:"Chi vince resta",torneo:"Torneo"}[s.forma]],["#per","Squadre",s.per===2?"2 contro 2":"1 contro 1"],["#modo","Comandi",due?"Due manopole":"Semplici"],["#mano","Pulsanti",manc?"A sinistra":"A destra"]]){const q=$(k);q.textContent="";const m=document.createElement("small");m.textContent=a;q.append(m,b)}
+  $("#come").hidden=due||multi&&!!(X&&X.ser);$("#come2").hidden=!due;$("#mano").hidden=due;$("#gioco").classList.toggle("facile",!due||!!s.prova);$("#gioco").classList.toggle("manc",manc);testo($("#chi2"),s.muovi);$("#mossa").disabled=!s.ok.length;
+  if(s.due!==due)manda({due});F.ultimo=-1;
+  testo($("#verso"),s.sq===1?"Giochi da destra: il tiro va verso sinistra, come sullo schermo.":"Giochi da sinistra: il tiro va verso destra, come sullo schermo.");
+  const M=$("#mosse"),k=s.ok.join()+s.sq;if(M.dataset.k!==k){M.dataset.k=k;M.textContent="";for(const m of s.ok){const[n,q]=MOSSE[m],d=document.createElement("div"),b=document.createElement("b");d.className="mv";d.append(n);b.textContent=[...q].map(c=>c==="s"?"↑":c==="o"?"↓":dietro()).join("")+avanti();d.append(b);M.append(d)}if(!s.ok.length){const p=document.createElement("p");p.textContent="Con queste regole si gioca quasi tutto di prima: niente mosse lunghe.";M.append(p)}}
+  const Z=document.querySelectorAll(".z");Z.forEach((z,i)=>{testo(z.querySelector("h3"),s.stecche[i]);const a=z.querySelector(".av");testo(a,avanti());a.className="av "+(s.sq===1?"b":"a")});
+  document.querySelectorAll("#pt span").forEach((e,t)=>{testo(e,String(s.p[t]));e.style.background=s.cols[t];e.style.color=s.inks[t]});
+  testo($("#dice"),s.nota||s.msg||s.ruolo);$("#velo").hidden=s.st!=="pause";testo($("#velo b"),"Pausa");
+  if(!gioca)azzera()}
+$("#sq").onclick=e=>{const b=e.target.closest("button");if(b)manda({sq:+b.dataset.t})};$("#scambia").onclick=()=>manda({scambia:1});$("#vai").onclick=()=>{pieno();manda({vai:1})};$("#ripr").onclick=()=>manda({vai:1});
+$("#modo").onclick=()=>{due=!due;mem("bil-due",due?"1":"0");manda({due});mostra()};$("#mano").onclick=()=>{manc=!manc;mem("bil-manc",manc?"1":"0");mostra()};
+$("#forma").onclick=()=>manda({forma:1});$("#per").onclick=()=>manda({per:1});$("#impara").onclick=()=>{pieno();manda({impara:1})};$("#salta").onclick=()=>manda({salta:1});$("#tab").onclick=()=>manda({tab:1});$("#reg").onclick=()=>manda({reg:1});$("#pausa").onclick=()=>manda({pausa:1});$("#esci").onclick=()=>manda({menu:1});
+
+// ---- manopole: posizione della stecca 0..1 e rotazione -1..1
+const Z=[...document.querySelectorAll(".z")].map((el,i)=>({el,i,f:.5,a:0,man:el.querySelector(".man"),rig:el.querySelector("i"),d:null,gira:0}));
+let tieni=0,sporco=false,seqT=0;
+function azzera(){tieni=0;$("#tieni").classList.remove("on");for(const z of Z){z.d=null;z.a=0;z.el.classList.remove("on")}sporco=true}
+const dir=()=>s&&s.sq===1?-1:1;
+function tira(z){manda({k:z.i});z.el.classList.add("tiro");setTimeout(()=>z.el.classList.remove("tiro"),130);z.gira=1}
+function segno(t){manda({t});const c=t===1?"↓":t===-1?"↑":t==="k"?avanti():dietro();const q=$("#seq");q.textContent=(performance.now()-seqT<1500?q.textContent:"")+c;seqT=performance.now()}
+for(const z of Z){
+  z.el.addEventListener("pointerdown",e=>{e.preventDefault();if(z.d)return;try{z.el.setPointerCapture(e.pointerId)}catch{}z.d={id:e.pointerId,x0:e.clientX,y0:e.clientY,f0:z.f,x:e.clientX,y:e.clientY,t:e.timeStamp,t0:e.timeStamp,v:0,mosso:0,cx:e.clientX,cy:e.clientY,ul:null,fermo:0};z.el.classList.add("on")});
+  z.el.addEventListener("pointermove",e=>{const d=z.d;if(!d||d.id!==e.pointerId)return;for(const q of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])muovi(z,d,q)});
+  const su=e=>{const d=z.d;if(!d||d.id!==e.pointerId)return;if(e.type==="pointerup"&&d.mosso<9&&e.timeStamp-d.t0<190&&!tieni)tira(z);z.d=null;z.a=0;z.el.classList.remove("on");sporco=true};
+  z.el.addEventListener("pointerup",su);z.el.addEventListener("pointercancel",su)}
+function muovi(z,d,e){const x=e.clientX,y=e.clientY,dt=Math.max(1,e.timeStamp-d.t),D=dir();d.mosso=Math.max(d.mosso,Math.hypot(x-d.x0,y-d.y0));
+  if(tieni){const dx=x-d.cx,dy=y-d.cy,m=Math.max(Math.abs(dx),Math.abs(dy));if(m>26){const h=Math.abs(dx)>Math.abs(dy),a=h?(dx*D>0?"k":"i"):Math.sign(dy);
+      if(a!==d.ul||m>64){segno(a);d.ul=a;d.cx=x;d.cy=y}}else if(e.timeStamp-d.t>110){d.ul=null;d.cx=x;d.cy=y}
+    d.x=x;d.y=y;d.t=e.timeStamp;d.x0=x;d.y0=y;d.f0=z.f;return}
+  const v=(x-d.x)*D/dt;d.v=d.v*.45+v*.55;const alt=z.el.clientHeight;
+  z.f=Math.max(0,Math.min(1,d.f0+(y-d.y0)/(alt*.5)));if(z.f===0||z.f===1){d.f0=z.f;d.y0=y}
+  const ora=e.timeStamp;if(d.v>.62&&(x-d.x0)*D>12&&ora>d.fermo){tira(z);d.fermo=ora+260;d.x0=x;d.v=0;z.a=0}
+  else if(ora<d.fermo){d.x0=x;z.a=0}else{const g=(x-d.x0)*D/62;z.a=Math.abs(g)<.16?0:Math.max(-1,Math.min(1,g));if(g>1.1)d.x0=x-D*68;if(g<-1.1)d.x0=x+D*68}
+  d.x=x;d.y=y;d.t=ora;sporco=true}
+const T=$("#tieni");T.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();try{T.setPointerCapture(e.pointerId)}catch{}tieni=1;T.classList.add("on");$("#seq").textContent="";for(const z of Z){z.a=0;if(z.d){z.d.cx=z.d.x;z.d.cy=z.d.y;z.d.ul=null}}sporco=true});
+for(const n of ["pointerup","pointercancel"])T.addEventListener(n,()=>{tieni=0;T.classList.remove("on");sporco=true;for(const z of Z)if(z.d){z.d.x0=z.d.x;z.d.y0=z.d.y;z.d.f0=z.f}});
+for(const n of ["gesturestart","contextmenu","dblclick"])document.addEventListener(n,e=>e.preventDefault());document.addEventListener("touchmove",e=>{if(!$("#gioco").hidden)e.preventDefault()},{passive:false});
+// ---- comandi semplici
+const F={el:$("#pad"),man:$("#pad .man"),rig:$("#pad i"),f:.5,d:null,ultimo:-1,gira:0,usato:0,t:0};
+F.el.addEventListener("pointerdown",e=>{e.preventDefault();if(F.d)return;try{F.el.setPointerCapture(e.pointerId)}catch{}F.d={id:e.pointerId,y0:e.clientY,f0:F.f}});
+F.el.addEventListener("pointermove",e=>{const d=F.d;if(!d||d.id!==e.pointerId)return;const c=Math.min(F.el.clientHeight*.55,230);F.f=d.f0+(e.clientY-d.y0)/c;if(F.f<0||F.f>1){F.f=Math.max(0,Math.min(1,F.f));d.f0=F.f;d.y0=e.clientY}F.usato+=Math.abs(e.movementY||1);if(F.usato>160)$("#sug").classList.add("via")});
+for(const n of ["pointerup","pointercancel"])F.el.addEventListener(n,e=>{if(F.d&&F.d.id===e.pointerId)F.d=null});
+// Tira: tocco = calcio; tenuto = carica, e il dito sceglie l'angolo
+const K={el:$("#tira"),forza:$("#tira .forza"),punto:$("#tira .porta i"),d:null,t:0,a:0};
+K.el.addEventListener("pointerdown",e=>{e.preventDefault();if(K.d)return;try{K.el.setPointerCapture(e.pointerId)}catch{}K.d={id:e.pointerId,y0:e.clientY,t0:performance.now()};K.a=0;K.el.classList.add("giu");manda({carica:1})});
+K.el.addEventListener("pointermove",e=>{const d=K.d;if(!d||d.id!==e.pointerId)return;const l=Math.min(90,K.el.clientHeight*.38);K.a=Math.max(-1,Math.min(1,(e.clientY-d.y0)/l));if(Math.abs(e.clientY-d.y0)>l)d.y0=e.clientY-K.a*l;const ora=performance.now();if(ora-K.t>35){K.t=ora;manda({mira:+K.a.toFixed(2)})}});
+const quanto=()=>K.d?Math.max(0,Math.min(1,(performance.now()-K.d.t0-160)/750)):0,trema=()=>!!K.d&&performance.now()-K.d.t0>2300;
+const lascia=(e,via)=>{if(!K.d||K.d.id!==e.pointerId)return;const p=quanto(),t=trema();K.d=null;K.el.classList.remove("giu","carica","pieno","trema");K.forza.style.transform="scaleY(0)";if(via){manda({mira:+K.a.toFixed(2)});manda({tira:1,p:+p.toFixed(2),trema:t});F.gira=1}else manda({lascia:1})};
+K.el.addEventListener("pointerup",e=>lascia(e,true));K.el.addEventListener("pointercancel",e=>lascia(e,false));K.el.addEventListener("click",e=>{if(e.detail===0)manda({tira:1})});
+for(const[q,m]of[["#mossa",{mossa:1}]]){const b=$(q);b.addEventListener("pointerdown",e=>{e.preventDefault();manda(m);b.classList.add("giu");{b.classList.add("corre");setTimeout(()=>b.classList.remove("corre"),1500)}});for(const n of ["pointerup","pointercancel","pointerleave"])b.addEventListener(n,()=>b.classList.remove("giu"));b.addEventListener("click",e=>{if(e.detail===0)manda(m)})}
+function giro(){requestAnimationFrame(giro);if($("#gioco").hidden){if(K.d){K.d=null;K.el.className="";K.forza.style.transform="scaleY(0)"}return}
+  if(K.d){const p=quanto(),c=K.el.classList;if(p>0&&!c.contains("carica")){c.remove("giu");c.add("carica")}if(p>=1&&!c.contains("pieno")){c.add("pieno");if(navigator.vibrate)try{navigator.vibrate(18)}catch{}}if(trema())c.add("trema");K.forza.style.transform=`scaleY(${p.toFixed(3)})`;K.punto.style.top=50+K.a*46+"%"}
+  if(!due||s&&s.prova){F.gira*=.86;const h=F.el.clientHeight;F.man.style.transform=`translateY(${((F.f-.5)*Math.max(0,h-170)).toFixed(1)}px)`;F.rig.style.transform=`translateX(${(F.gira*40*dir()).toFixed(1)}px)`;const y=+F.f.toFixed(3),ora=performance.now();if(y!==F.ultimo&&ora-F.t>22){F.t=ora;F.ultimo=y;manda({y})}return}
+  for(const z of Z){z.gira*=.86;const h=z.el.clientHeight;z.man.style.transform=`translateY(${((z.f-.5)*Math.max(0,h-170)).toFixed(1)}px)`;z.rig.style.transform=`translateX(${((z.a*34+z.gira*40)*dir()).toFixed(1)}px)`}
+  if($("#seq").textContent&&performance.now()-seqT>1500)$("#seq").textContent="";
+  if(sporco){sporco=false;manda({c:[+Z[0].f.toFixed(3),+Z[0].a.toFixed(2),+Z[1].f.toFixed(3),+Z[1].a.toFixed(2),tieni]})}}
+giro();
+</script></body></html>
