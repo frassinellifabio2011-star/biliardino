@@ -1,0 +1,172 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowling</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap"><style>:root{--tema:#b93423;--fondo:#12242b}:root{--ink:#2b363c;--mut:#5d6a71;--f:"M PLUS Rounded 1c","Trebuchet MS",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}[hidden]{display:none!important}
+body{background:var(--fondo);color:var(--ink);font:700 clamp(14px,min(1.3vw,2.2vh),26px)/1.3 var(--f);-webkit-user-select:none;user-select:none}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;min-height:2.7em;border:0;border-radius:2em;background:#fff;box-shadow:0 0 0 .18em #c2ccd1;padding:.3em 1em;cursor:pointer}button:focus-visible{outline:4px solid #0f86a8;outline-offset:3px}button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 .18em var(--ink)}
+#sala{position:fixed;right:2.4vw;top:50%;transform:translateY(-50%);max-height:95vh;width:min(36vw,620px);min-width:330px;background:#f8fafa;border-radius:1.6em;padding:1.2em 1.4em 1.4em;display:flex;flex-direction:column;gap:.8em;overflow:auto;scrollbar-width:thin;box-shadow:0 1.2em 3em rgba(0,0,0,.35)}#sala h1{margin:0;font-size:2.3em;line-height:1.05;font-weight:800;color:var(--tema)}#sala p{margin:0;font-weight:500;color:var(--mut)}
+#vai{font-size:1.5em;font-weight:800;background:var(--tema);color:#fff;box-shadow:none;min-height:2.4em}fieldset{border:0;margin:0;padding:0}legend{padding:0 0 .35em}.seg{display:flex;gap:.6em;flex-wrap:wrap;padding:.18em}.seg button{flex:1}
+#chi{display:flex;flex-wrap:wrap;gap:.6em;margin:0;padding:.2em;list-style:none}#chi li,.pl{display:flex;align-items:center;gap:.4em;background:#fff;border-radius:2em;padding:.1em .9em .1em .2em;box-shadow:0 0 0 .2em var(--c)}#chi img,.pl img{width:2.2em;height:2.2em;transform:scale(1.35)}#esito{background:#fff;border-radius:1em;padding:.7em .9em}#esito b{font-size:1.5em;font-weight:800;line-height:1.1;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}#msg{position:absolute;left:50%;top:36vh;transform:translateX(-50%);background:#f8fafa;border-radius:1em;padding:.4em 1.5em .5em;text-align:center;transition:opacity .2s;box-shadow:0 1em 3em rgba(0,0,0,.35);max-width:80vw}#msg b{display:block;font-size:clamp(34px,4.6vw,90px);line-height:1.1;font-weight:800;color:var(--tema)}#msg span{font-size:1.3em}#msg span:empty{display:none}
+#bt{position:absolute;right:1.6vw;bottom:2.2vh;display:flex;gap:.7em;pointer-events:auto}#bt button{background:rgba(24,34,40,.9);color:#fff;box-shadow:none}#car{position:fixed;inset:0;display:grid;place-content:center;background:var(--fondo);color:#fff;font-size:1.8em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#tab{position:absolute;left:50%;top:1.8vh;transform:translateX(-50%);display:grid;gap:.5vh;background:rgba(18,28,34,.93);color:#fff;border-radius:1em;padding:.5em .7em}
+#tab .g{display:flex;align-items:stretch;gap:.35em}#tab .n{width:8.2em;display:flex;align-items:center;gap:.4em;padding:.1em .6em .1em .2em;border-radius:.6em;white-space:nowrap;overflow:hidden}#tab .n img{width:1.9em;height:1.9em;transform:scale(1.3)}#tab .g.ora .n{background:var(--c);color:#fff}
+#tab .q{width:3.3em;background:#fff;color:#22303a;border-radius:.4em;display:grid;grid-template-rows:1.25em 1.35em;text-align:center;line-height:1.25}#tab .q.u{width:4.2em}#tab .q i{font-style:normal;font-size:.85em;color:#b93424;letter-spacing:.28em;padding-left:.28em}#tab .q.ora{box-shadow:0 0 0 .18em #f0b33c}#tab .tot{width:3.4em;display:grid;place-items:center;font-size:1.2em;font-weight:800}
+#aiuto{position:absolute;left:1.6vw;bottom:2.2vh;background:rgba(18,28,34,.93);color:#fff;border-radius:1.4em;padding:.5em 1.1em;max-width:60vw}
+</style></head><body><canvas id="cv" aria-label="Bowling"></canvas><div id="hud" hidden><div id="hg"></div><div id="msg" role="status"><b></b><span></span></div><div id="bt"><button id="pausa">Pausa</button><button id="esci">Esci</button></div></div><main id="sala" hidden><h1>Bowling</h1><div id="esito" hidden><b></b><p></p></div><p>A turno, due tiri a testa per ogni giro. Strike e spare valgono come nel bowling vero.</p><ul id="chi"></ul><button id="vai">Gioca</button><div id="opz" style="display:grid;gap:.8em"></div></main><div id="car">Un momento</div>
+<script src="../../lib/three.min.js"></script>
+<script src="../../lib/rete.js"></script>
+<script>
+"use strict";
+// ---- nitidezza della TV: scende solo se fatica a lungo, risale da sola nei momenti fermi ------------------
+// una finestra sono 90 fotogrammi (un secondo e mezzo). Un singhiozzo non conta; tre finestre lente di fila sì.
+// se un livello non regge lo si riprova più tardi, ogni volta aspettando il doppio
+function Ritmo(liv,max=4){let n=0,som=0,lenti=0,male=0,bene=0,meta=false;const no=Array(max+2).fill(0);let noM=0;
+  return{get liv(){return liv},get meta(){return meta},
+    // gap: millisecondi fra due fotogrammi; fermo: palla non in gioco. Vero se è cambiato qualcosa
+    passo(gap,fermo){n++;som+=gap;if(gap>(meta?42:21.5))lenti++;
+      if(n>=90){const media=som/n,q=lenti/n;n=som=lenti=0;if(q>.3||media>(meta?40:21)){male++;bene=0}else{male=Math.max(0,male-1);bene++}
+        if(male>=(media>30&&!meta?2:3)){male=bene=0;if(liv>0){no[liv]++;liv--;return true}if(!meta){meta=true;noM++;return true}return false}}
+      if(!fermo)return false;
+      if(meta){if(bene>=20*2**Math.min(noM-1,3)){meta=false;bene=0;return true}}
+      else if(liv<max&&bene>=8*2**Math.min(no[liv+1],4)){liv++;bene=0;return true}
+      return false}}}
+
+// ---- base comune ai giochi della console: stanza, giocatori, menu, pausa, suoni
+const $=q=>document.querySelector(q),testo=(q,t)=>{if(q.textContent!==t)q.textContent=t},clamp=(v,a,b)=>v<a?a:v>b?b:v,TINTE=["#1c93cf","#e0567f","#3fa34d","#e08a17"];
+// g: {k, opz:[{k,n,v:[[valore,scritta]]}], def, via(giocatori), dato(id,m), stato(p,g), giro(dt), sala()}
+function Base(g){
+  const P=new Map,opt={snd:1,q:3,...g.def},ult=new Map;try{Object.assign(opt,JSON.parse(localStorage.getItem(g.k+"-opzioni")))}catch{}const salva=()=>{try{localStorage.setItem(g.k+"-opzioni",JSON.stringify(opt))}catch{}};
+  const opz=[...g.opz,{k:"snd",n:"Suoni",v:[[1,"Accesi"],[0,"Spenti"]]}];let st="sala",ws=null,msg=null,esito=null,attesa=0;
+  const presenti=()=>[...P.values()].filter(p=>p.on),out=(id,o)=>ws&&P.has(id)&&ws.send(id+"|"+JSON.stringify(o));
+  let ac,rum;const audio=()=>{if(!ac&&+opt.snd)try{ac=new(window.AudioContext||webkitAudioContext)}catch{}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})};
+  const tono=(f,f2,len,vol,tipo="sine",da=0)=>{if(!ac||!+opt.snd)return;const t=ac.currentTime+da,o=ac.createOscillator(),q=ac.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);q.gain.setValueAtTime(vol,t);q.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+len+.02)};
+  const rumore=()=>{if(!rum){rum=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=rum.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return rum};
+  const fruscio=(f,len,vol,da=0,Q=1.2)=>{if(!ac||!+opt.snd)return;const t=ac.currentTime+da,n=ac.createBufferSource(),b=ac.createBiquadFilter(),q=ac.createGain();n.buffer=rumore();b.type="bandpass";b.frequency.value=f;b.Q.value=Q;q.gain.setValueAtTime(vol,t);q.gain.exponentialRampToValueAtTime(.0008,t+len);n.connect(b).connect(q).connect(ac.destination);n.start(t,Math.random());n.stop(t+len+.02)};
+  // rumore continuo che segue la velocità: boccia sul legno, biglia sulla tavola
+  function rotolio(f,Q=.8){let n,b,q;return(vol,k=1)=>{if(!ac)return;if(!n){n=ac.createBufferSource();b=ac.createBiquadFilter();q=ac.createGain();n.buffer=rumore();n.loop=true;b.type="bandpass";b.Q.value=Q;q.gain.value=0;n.connect(b).connect(q).connect(ac.destination);n.start()}b.frequency.setTargetAtTime(f*k,ac.currentTime,.05);q.gain.setTargetAtTime(+opt.snd?vol:0,ac.currentTime,.05)}}
+  const festa=()=>[523,659,784,1047].forEach((f,i)=>tono(f,f,.26,.16,"triangle",i*.11));
+  const amico=p=>POLSO&&POLSO.amico(p.id)||{img:"",col:TINTE[p.c]};
+  const etichetta=p=>{const l=document.createElement("li"),a=amico(p);l.className="pl";l.style.setProperty("--c",a.col);if(a.img){const i=document.createElement("img");i.src=a.img;i.alt="";l.append(i)}l.append(p.nome);return l};
+  function ui(){const play=st!=="sala"||attesa>0;$("#sala").hidden=play;$("#hud").hidden=!play;const c=$("#chi");c.textContent="";presenti().forEach(p=>c.append(etichetta(p)));c.hidden=!presenti().length;document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(opt[s.dataset.k])===b.dataset.v)));$("#esito").hidden=!esito;if(esito){testo($("#esito b"),esito.t);testo($("#esito p"),esito.s||"")}testo($("#vai"),esito?"Ancora una":presenti().length?"Gioca":"Prova col mouse");testo($("#pausa"),st==="pausa"?"Riprendi":"Pausa");invia()}
+  function invia(){for(const p of presenti()){const o={st,c:amico(p).col,n:p.nome,e:esito?esito.t+(esito.s?". "+esito.s:""):"",opz:opz.map(x=>[x.k,x.n,(x.v.find(v=>String(v[0])===String(opt[x.k]))||x.v[0])[1]]),...(st!=="sala"?g.stato(p):{})},x=JSON.stringify(o);if(ult.get(p.id)!==x){ult.set(p.id,x);out(p.id,{s:o})}}}
+  const gira=k=>{const x=opz.find(o=>o.k===k);if(!x)return;opt[k]=x.v[(x.v.findIndex(v=>String(v[0])===String(opt[k]))+1)%x.v.length][0];salva();ui()};
+  function via(){if(st!=="sala"||attesa>0)return;audio();esito=null;const L=presenti();st="gioco";g.via(L.length?L.map(p=>({id:p.id,nome:p.nome,c:p.c,col:amico(p).col})):[{id:"tu",nome:"Tu",c:0,col:TINTE[0]}]);ui()}
+  function arriva(id,m){let p=P.get(id);if(m.e==="entra"){if(!p){const u=new Set([...P.values()].map(p=>p.c));p={id,c:[0,1,2,3].find(i=>!u.has(i))??0};P.set(id,p)}p.on=true;p.nome=(m.n||"Ospite").slice(0,12);ult.delete(id);ui();return}if(!p)return;if(m.e==="esce"){p.on=false;if(st==="gioco"){g.esce&&g.esce(id);ferma(p.nome+" è uscito")}ui();return}
+    if(m.vai){st==="pausa"?riprendi():via()}else if(m.pausa){if(st==="gioco")ferma()}else if(m.menu)sala();else if(m.gira){if(st==="sala")gira(m.gira)}else if(st==="gioco"||st==="sala")g.dato(id,m)}
+  function ferma(t="Pausa"){st="pausa";msg={t,s:"",l:1e9};ui()}function riprendi(){st="gioco";msg=null;ui()}function sala(){st="sala";attesa=0;msg=null;g.sala&&g.sala();ui()}
+  function finisci(t,s,resto=3.4){st="sala";esito={t,s};attesa=resto;msg={t,s:s||"",l:resto};festa();if(POLSO)POLSO.risultato(g.n+": "+t+(s?". "+s:""));ui()}
+  for(const x of opz){const f=document.createElement("fieldset"),l=document.createElement("legend"),s=document.createElement("div");l.textContent=x.n;s.className="seg";s.dataset.k=x.k;for(const[v,t]of x.v){const b=document.createElement("button");b.dataset.v=v;b.textContent=t;b.onclick=()=>{opt[x.k]=v;salva();audio();ui()};s.append(b)}f.append(l,s);$("#opz").append(f)}
+  $("#vai").onclick=via;$("#pausa").onclick=()=>st==="pausa"?riprendi():st==="gioco"&&ferma();$("#esci").onclick=sala;addEventListener("keydown",e=>{if(e.key==="p"||e.key==="Escape")st==="gioco"?ferma():st==="pausa"&&riprendi()});addEventListener("pointerdown",audio);
+  ws=POLSO?Stanza({su:arriva,pronta:()=>{},errore:()=>{}}):null;audio();
+  let prima=0,sT=0;const ritmo=Ritmo(clamp(opt.q,1,4)),dens=()=>Math.min(devicePixelRatio||1,1920/innerWidth)*[.55,.7,.85,1,1.25][ritmo.liv];
+  function giro(now){requestAnimationFrame(giro);const gap=now-prima;if(gap<4)return;prima=now;const dt=Math.min(.05,gap/1000);if(msg&&(msg.l-=dt)<=0)msg=null;if(attesa>0&&(attesa-=dt)<=0){g.sala&&g.sala();ui()}g.giro(st==="pausa"?0:dt);const q=$("#msg");q.style.opacity=msg?1:0;if(msg){testo(q.firstChild,msg.t);testo(q.lastChild,msg.s||"")}sT+=dt;if(sT>.1){sT=0;invia()}if(gap<400&&ritmo.passo(gap,st!=="gioco")){opt.q=ritmo.liv;salva();g.misura(innerWidth,innerHeight,dens())}}
+  addEventListener("resize",()=>g.misura(innerWidth,innerHeight,dens()));
+  return{P,opt,out,tono,fruscio,rotolio,festa,finisci,via,ferma,ui,invia,etichetta,amico,presenti,ritmo,salva,get st(){return st},di(t,s="",l=1.6){msg={t,s,l}},get tu(){return!presenti().length},parti(){$("#car").remove();g.misura(innerWidth,innerHeight,dens());ui();requestAnimationFrame(giro)}}}
+
+// ---- bowling: punteggio vero, birilli che si urtano fra loro. x di lato, d distanza dalla linea di fallo, in metri
+const LA=.5334,TESTA=18.29,RB=.108,RP=.058,HP=.38,MB=6.8,MP=1.55;
+const POSTI=[];for(let r=0;r<4;r++)for(let i=0;i<=r;i++)POSTI.push([(i-r/2)*.3048,TESTA+r*.264]);
+const birilli=(vivi=POSTI.map(()=>true))=>POSTI.map(([x,d],i)=>({i,x,d,x0:x,d0:d,vx:0,vd:0,a:0,w:0,fx:0,fd:1,h:0,vh:0,rot:0,on:vivi[i],giu:false,osc:0,oT:0}));
+const pista=()=>({b:null,B:birilli(),t:0,ev:[],fermo:0});
+// vel in m/s, ang in radianti, eff da -1 a 1 (curva)
+function tira(S,{x,vel,ang,eff}){S.b={x,d:.1,h:RB,vx:Math.sin(ang)*vel,vd:Math.cos(ang)*vel,eff,canale:false,giro:0,fondo:false};S.t=0;S.fermo=0}
+function urta(S,p,vx,vd,forza){const v=Math.hypot(vx,vd);if(p.giu){p.vx+=vx*.6;p.vd+=vd*.6;return}if(v<.22){p.osc=Math.min(.16,v*.5);p.oT=0;return}p.giu=true;p.vx=vx;p.vd=vd;p.fx=vx/v;p.fd=vd/v;p.w=1.5+v*2.6;p.vh=Math.min(2.2,v*.26*(.4+forza));S.ev.push(["giu",v])}
+function passoP(S,dt){const b=S.b;S.t+=dt;
+  if(b&&!b.fondo){b.d+=b.vd*dt;b.x+=b.vx*dt;b.giro+=b.vd/RB*dt;if(!b.canale){if(b.d>7)b.vx+=b.eff*1.35*Math.min(1,(b.d-7)/5)*dt;b.vd*=1-dt*.035;if(S.sponde&&Math.abs(b.x)>LA-.06&&b.d<17.6){b.x=Math.sign(b.x)*(LA-.06);b.vx*=-.8;S.ev.push(["sponda"])}if(Math.abs(b.x)>LA&&b.d<19.4){b.canale=true;b.vx=0;b.x=Math.sign(b.x)*(LA+.118);S.ev.push(["canale"])}}else b.h+=(RB-.085-b.h)*Math.min(1,dt*14);
+    if(b.d>19.7)b.h-=dt*2.2;if(b.d>20.7){b.fondo=true;S.ev.push(["fondo",b.vd])}
+    if(!b.canale)for(const p of S.B){if(!p.on||p.h>.22)continue;const L=p.giu?HP*.5*Math.sin(p.a):0,cx=p.x+p.fx*L,cd=p.d+p.fd*L,dx=cx-b.x,dd=cd-b.d,l=Math.hypot(dx,dd),R=RB+RP+(p.giu?.03:0);if(l>=R||l<1e-4)continue;const nx=dx/l,nd=dd/l,vr=(b.vx-p.vx)*nx+(b.vd-p.vd)*nd;if(vr<=0)continue;const j=1.62*vr/(1/MB+1/MP),q=.94+.12*Math.random();b.vx-=nx*j/MB;b.vd-=nd*j/MB;S.ev.push(["botta",vr]);urta(S,p,p.vx+nx*j/MP*q,p.vd+nd*j/MP*q,1)}}
+  let moto=b&&!b.fondo;
+  for(const p of S.B){if(!p.on)continue;if(!p.giu){if(p.osc>.004){p.oT+=dt;p.osc*=Math.exp(-dt*2.6)}continue}
+    p.x+=p.vx*dt;p.d+=p.vd*dt;p.vh-=9.8*dt;p.h=Math.max(0,p.h+p.vh*dt);if(p.h===0&&p.vh<0)p.vh=p.vh<-1?-p.vh*.25:0;if(p.a<Math.PI/2){p.w+=Math.sin(p.a)*24*dt;p.a+=p.w*dt;if(p.a>=Math.PI/2){p.a=Math.PI/2;p.w=0}}const at=Math.exp(-dt*(p.h>0?.3:p.a>=1.5?2.1:1));p.vx*=at;p.vd*=at;p.rot+=(p.vx*2+p.vd)*dt*2;
+    if(Math.abs(p.x)>.84){p.x=.84*Math.sign(p.x);p.vx*=-.55}if(p.d>20.6){p.d=20.6;p.vd*=-.2}const v=Math.hypot(p.vx,p.vd);if(v>.12||p.a<1.5)moto=true;if(v<.15)continue;
+    // un birillo che cade spazza gli altri per tutta la sua lunghezza
+    const L=HP*Math.sin(p.a);for(const o of S.B){if(!o.on||o===p||o.giu&&Math.hypot(o.vx,o.vd)>v)continue;const ux=o.x-p.x,ud=o.d-p.d,k=clamp(ux*p.fx+ud*p.fd,0,L),dx=ux-p.fx*k,dd=ud-p.fd*k,l=Math.hypot(dx,dd);if(l>=RP*2.2||l<1e-4||p.h>HP)continue;const nx=dx/l,nd=dd/l,vt=p.w*k*Math.max(.2,Math.cos(p.a))*.5,vr=(p.vx+p.fx*vt-o.vx)*nx+(p.vd+p.fd*vt-o.vd)*nd;if(vr<=.05)continue;const j=vr*.80;p.vx-=nx*j*.6;p.vd-=nd*j*.6;urta(S,o,o.vx+nx*j,o.vd+nd*j,.4);S.ev.push(["legno",vr])}}
+  S.fermo=moto?0:S.fermo+dt;if(S.t>7.5)S.fermo=9;return S.fermo>.55}
+const caduti=S=>S.B.filter(p=>p.on&&p.giu).length;
+// ---- punteggio: L è la lista dei tiri di un giocatore, N i giri
+function conta(L,N){const G=[];let i=0,tot=0;for(let g=0;g<N;g++){const a=L[i],b=L[i+1],c=L[i+2],ult=g===N-1,q={t:[],tot:null};if(a==null){G.push(q);continue}
+    if(ult){q.t=L.slice(i,i+3);const pieno=a===10||a+(b||0)===10;if(b!=null&&(!pieno||c!=null))q.tot=tot+=a+b+(pieno?c:0);G.push(q);i+=3}
+    else if(a===10){q.t=[10];if(b!=null&&c!=null)q.tot=tot+=10+b+c;G.push(q);i++;}
+    else{q.t=b==null?[a]:[a,b];if(b!=null&&(a+b<10||c!=null))q.tot=tot+=a+b+(a+b===10?c:0);G.push(q);i+=2}}
+  return G}
+const punti=(L,N)=>{const G=conta(L,N);for(let i=N-1;i>=0;i--)if(G[i].tot!=null)return G[i].tot;return 0};
+// a che giro e tiro è: {g, primo: birilli tutti su, fine}
+function dove(L,N){let i=0;for(let g=0;g<N-1;g++){if(L[i]==null)return{g,primo:true};if(L[i]===10){i++;continue}if(L[i+1]==null)return{g,primo:false,su:10-L[i]};i+=2}const[a,b,c]=L.slice(i),g=N-1;if(a==null)return{g,primo:true};if(b==null)return a===10?{g,primo:true}:{g,primo:false,su:10-a};if(a===10||a+b===10){if(c==null)return a===10&&b<10?{g,primo:false,su:10-b}:{g,primo:true}}return{g,fine:true}}
+const segni=(t,ult)=>t.map((v,i)=>v===10&&(i===0||ult&&(t[i-1]===10||t[i-2]!=null&&t[i-2]+t[i-1]===10))?"X":i&&t[i-1]!==10&&t[i-1]+v===10&&!(ult&&i===2&&t[0]+t[1]===10)?"/":v===0?"-":String(v));
+if(typeof module!=="undefined")module.exports={pista,tira,passoP,caduti,conta,punti,dove,segni};
+
+// ---- bowling: sala, birilli, turni
+(async()=>{
+const T=THREE,cv=$("#cv"),R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:"high-performance"});R.localClippingEnabled=true;R.outputEncoding=T.sRGBEncoding;
+const sc=new T.Scene,cam=new T.PerspectiveCamera(36,1,.05,60);sc.background=new T.Color("#0a1216");
+const tex=u=>new Promise((r,x)=>new T.TextureLoader().load("dati/"+u,t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;r(t)},undefined,x));
+const[tp,ts,J,bin]=await Promise.all([tex("pista.webp"),tex("sala.webp"),fetch("dati/sala.json").then(r=>r.json()),fetch("dati/sala.bin").then(r=>r.arrayBuffer())]);
+const gs=new T.BufferGeometry;gs.setAttribute("position",new T.BufferAttribute(new Float32Array(bin,0,J.n*3),3));gs.setAttribute("uv",new T.BufferAttribute(new Float32Array(bin,J.n*12,J.n*2),2));
+// lo specchio sotto il pavimento: la corsia è lucida e fa vedere birilli, luci e boccia capovolti
+const sotto=[new T.Plane(new T.Vector3(0,-1,0),0)],spec=new T.Group;spec.scale.y=-1;sc.add(spec);sc.add(new T.Mesh(gs,new T.MeshBasicMaterial({map:ts,side:T.DoubleSide})));spec.add(new T.Mesh(gs,new T.MeshBasicMaterial({map:ts,side:T.DoubleSide,clippingPlanes:sotto})));
+const pis=new T.Mesh(new T.PlaneGeometry(LA*2,23.8),new T.MeshBasicMaterial({map:tp,transparent:true}));pis.rotation.x=-Math.PI/2;pis.position.z=4.2-11.9;
+// più si guarda di taglio più riflette
+pis.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vW;").replace("#include <project_vertex>","#include <project_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;");s.fragmentShader=s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vW;").replace("#include <dithering_fragment>","#include <dithering_fragment>\nfloat k=1.-normalize(cameraPosition-vW).y;gl_FragColor.a=1.-(.03+.30*pow(k,5.));")};sc.add(pis);
+sc.add(new T.HemisphereLight("#fff3df","#5d4632",.78));const l1=new T.DirectionalLight("#fff0d4",.75);l1.position.set(-2,6,5);sc.add(l1);const l2=new T.PointLight("#fff2d8",.7,5);l2.position.set(0,.8,-17.6);sc.add(l2);
+// birillo: profilo vero, strisce rosse
+const PR=[[0,0],[.0258,0],[.0288,.008],[.0358,.04],[.0495,.075],[.0572,.101],[.0600,.1143],[.0585,.135],[.0520,.165],[.0410,.195],[.0312,.222],[.0245,.250],[.0228,.262],[.0232,.277],[.0262,.305],[.0312,.330],[.0323,.343],[.0300,.360],[.0215,.375],[.0110,.3800],[0,.381]],gb=new T.LatheGeometry([new T.Vector2(0,0),...new T.SplineCurve(PR.slice(1).map(([x,y])=>new T.Vector2(x,y))).getPoints(64).map(p=>new T.Vector2(Math.max(0,p.x),Math.max(0,p.y)))],28);
+{const p=gb.attributes.position,c=new Float32Array(p.count*3),bi=new T.Color("#f6f1e6"),ro=new T.Color("#c3261c").convertSRGBToLinear();bi.convertSRGBToLinear();for(let i=0;i<p.count;i++){const y=p.getY(i),q=y>.249&&y<.262||y>.272&&y<.286?ro:bi;c.set([q.r,q.g,q.b],i*3)}gb.setAttribute("color",new T.BufferAttribute(c,3));gb.computeVertexNormals()}
+const pmr=new T.PMREMGenerator(R),es=new T.Scene;es.background=new T.Color("#2a3436");for(const z of[-6,-2,2,6]){const m=new T.Mesh(new T.PlaneGeometry(9,.7),new T.MeshBasicMaterial({color:new T.Color(5,4.2,3),side:T.DoubleSide}));m.rotation.x=Math.PI/2;m.position.set(0,4,z);es.add(m)}{const m=new T.Mesh(new T.PlaneGeometry(20,20),new T.MeshBasicMaterial({color:"#8a5c33",side:T.DoubleSide}));m.rotation.x=Math.PI/2;m.position.y=-2;es.add(m)}const env=pmr.fromScene(es,.02).texture;
+const mb=new T.MeshStandardMaterial({vertexColors:true,roughness:.22,envMap:env,envMapIntensity:.45}),N=50,im=new T.InstancedMesh(gb,mb,N),ims=new T.InstancedMesh(gb,mb.clone(),10);im.frustumCulled=ims.frustumCulled=false;ims.material.side=T.DoubleSide;ims.material.clippingPlanes=sotto;sc.add(im);spec.add(ims);
+const D=new T.Object3D,q1=new T.Vector3;let k0=10;for(const c of[-2,-1,1,2])for(const[x,d]of POSTI){D.position.set(x+c*1.78,0,-d);D.updateMatrix();im.setMatrixAt(k0++,D.matrix)}
+// ombre morbide sotto birilli e boccia
+const ct=document.createElement("canvas");ct.width=ct.height=64;{const g=ct.getContext("2d"),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,"rgba(20,8,0,.62)");r.addColorStop(.5,"rgba(20,8,0,.30)");r.addColorStop(1,"rgba(20,8,0,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}const om=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:new T.CanvasTexture(ct),transparent:true,depthWrite:false}),11);om.renderOrder=2;om.frustumCulled=false;sc.add(om);
+// boccia: marmorizzata nel colore di chi tira, con i tre fori
+const bt=document.createElement("canvas");bt.width=512;bt.height=256;const btx=new T.CanvasTexture(bt);btx.encoding=T.sRGBEncoding;function tingi(c){const g=bt.getContext("2d");g.fillStyle=c;g.fillRect(0,0,512,256);for(let i=0;i<90;i++){const x=Math.random()*512,y=Math.random()*256;g.strokeStyle=i%3?"rgba(255,255,255,.14)":"rgba(0,0,20,.20)";g.lineWidth=2+Math.random()*9;g.beginPath();for(const o of[0,512,-512]){g.moveTo(x+o,y);g.bezierCurveTo(x+o+60*Math.sin(i),y+30*Math.cos(i*2),x+o+90*Math.cos(i),y+50*Math.sin(i*3),x+o+130*Math.sin(i*5),y+60*Math.cos(i))}g.stroke()}g.fillStyle="#0b0d10";for(const[x,y,r]of[[246,92,8],[268,92,8],[257,122,10]]){g.beginPath();g.ellipse(x,y,r,r,0,0,7);g.fill()}btx.needsUpdate=true}
+const mbo=new T.MeshStandardMaterial({map:btx,roughness:.08,envMap:env,envMapIntensity:.9}),gbo=new T.SphereGeometry(RB,48,32),bo=new T.Mesh(gbo,mbo),bos=new T.Mesh(gbo,mbo.clone());bos.material.clippingPlanes=sotto;bos.material.side=T.DoubleSide;sc.add(bo);spec.add(bos);
+// guida: freccia sul legno davanti alla boccia
+const fs=new T.Shape;fs.moveTo(-.018,0);fs.lineTo(-.018,3.0);fs.lineTo(-.07,3.0);fs.lineTo(0,3.35);fs.lineTo(.07,3.0);fs.lineTo(.018,3.0);fs.lineTo(.018,0);const fr=new T.Mesh(new T.ShapeGeometry(fs).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:"#fff",transparent:true,opacity:.85,depthWrite:false}));fr.renderOrder=3;sc.add(fr);
+// sponde gonfie e barra che raccoglie i birilli
+const sp=new T.Group,msp=new T.MeshStandardMaterial({color:new T.Color("#2fa7c4").convertSRGBToLinear(),roughness:.5});for(const s of[-1,1]){const m=new T.Mesh(new T.CylinderGeometry(.075,.075,17.6,16),msp);m.rotation.x=Math.PI/2;m.position.set(s*(LA+.085),.07,-8.8);sp.add(m)}sc.add(sp);
+const ba=new T.Mesh(new T.BoxGeometry(1.5,.34,.05),new T.MeshStandardMaterial({color:new T.Color("#d7dde0").convertSRGBToLinear(),roughness:.4,envMap:env}));ba.visible=false;sc.add(ba);
+// ---- turni
+let acc=0,S=pista(),L=[],chi=0,fase="sala",fT=0,x=0,mira=0,tieni=false,dentro=0,luce=0,cz=3.2,cy=1.35,cl=-9,ultima=0,smorza=0;
+const B=Base({k:"bowling",n:"Bowling",opz:[{k:"giri",n:"Partita",v:[[3,"Veloce, 3 giri"],[5,"5 giri"],[10,"Intera, 10 giri"]]},{k:"sponde",n:"Sponde ai lati",v:[[0,"No"],[1,"Sì"]]}],def:{giri:5,sponde:0},
+  via(g){L=g.map(p=>({...p,t:[]}));chi=0;tabella(true);turno(true)},
+  sala(){S=pista();fase="sala";x=mira=0},
+  stato(p){const g=L[chi];return{tocca:fase==="mira"&&g&&g.id===p.id,chi:g?g.nome:"",fase,giro:g?dove(g.t,+B.opt.giri).g+1:1}},
+  dato(id,m){const g=L[chi];if(B.st!=="gioco"||fase!=="mira"||!g||g.id!==id)return;if(Array.isArray(m.p)){x=clamp(+m.p[0]||0,-1,1);mira=clamp(+m.p[1]||0,-1,1)}if(m.su!=null)tieni=!!m.su;if(Array.isArray(m.t))lancia(...m.t)},
+  misura(w,h,d){R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},giro});
+const gg=()=>+B.opt.giri;
+function turno(nuovi){const g=L[chi],v=dove(g.t,gg());if(nuovi)S=pista();else S={...S,b:null,ev:[],fermo:0};fase="mira";fT=0;tieni=false;tingi(g.col);B.out(g.id,{v:[40,60,40]});if(L.length>1&&(v.primo&&nuovi))B.di("Tocca a "+g.nome,"",1.5);tabella();B.invia()}
+function lancia(vel,da,eff){vel=clamp(+vel||5,4.2,10.5);S.sponde=+B.opt.sponde;tira(S,{x:x*.42,vel,ang:mira*.034+clamp(+da||0,-.02,.02),eff:clamp(+eff||0,-1,1)});fase="rotola";fT=0;tieni=false;dentro=caduti(S);B.tono(90,50,.25,.35);B.fruscio(160,.18,.4);B.invia()}
+function contato(){const g=L[chi],n=caduti(S),v=dove(g.t,gg()),fatto=n;g.t.push(fatto);const tut=v.primo?fatto===10:fatto===v.su,w=dove(g.t,gg());
+  const serie=(()=>{let k=0;for(let i=g.t.length-1;i>=0&&g.t[i]===10;i--)k++;return k})();B.di(v.primo&&tut?["","Strike!","Doppio strike!","Tripletta!"][serie]||serie+" strike di fila!":tut?"Spare!":fatto===0?S.b&&S.b.canale?"Nel canale":"Nessun birillo":fatto===1?"1 birillo":fatto+" birilli",tut?g.nome:"",2);if(tut){B.festa();B.out(g.id,{v:[60,40,60,40,160]})}else if(fatto)B.tono(392,392,.16,.12,"triangle");else B.tono(220,150,.3,.12,"triangle");
+  fase="pulisci";fT=0;prossimo=w;tabella();B.invia()}let prossimo=null;
+function dopo(){const g=L[chi],w=prossimo,stesso=!w.fine&&(!w.primo||w.g===gg()-1&&dove(g.t.slice(0,-1),gg()).g===w.g);if(stesso){if(w.primo)turno(true);else{S={...pista(),B:S.B.filter(p=>1).map(p=>p.giu||!p.on?{...p,on:false}:{...birilli()[p.i]})};turno(false)}return}
+  for(let k=1;k<=L.length;k++){const i=(chi+k)%L.length;if(!dove(L[i].t,gg()).fine){chi=i;turno(true);return}}
+  const C=L.map(g=>({n:g.nome,p:punti(g.t,gg())})).sort((a,b)=>b.p-a.p);fase="fine";if(C.length===1)B.finisci(C[0].p+" punti",C[0].n);else if(C[0].p===C[1].p)B.finisci("Parità",C.map(c=>`${c.n} ${c.p}`).join(", "));else B.finisci("Vince "+C[0].n,C.map(c=>`${c.n} ${c.p}`).join(", "))}
+// ---- tabellone
+$("#hg").innerHTML='<div id="tab"></div><div id="aiuto"></div>';
+function tabella(){const t=$("#tab");t.textContent="";L.forEach((g,i)=>{const r=document.createElement("div"),n=document.createElement("div"),C=conta(g.t,gg()),v=dove(g.t,gg());r.className="g"+(i===chi?" ora":"");r.style.setProperty("--c",g.col);n.className="n";const a=B.P.has(g.id)&&B.amico(g).img;if(a){const m=document.createElement("img");m.src=a;m.alt="";n.append(m)}n.append(g.nome);r.append(n);C.forEach((c,j)=>{const q=document.createElement("div"),a=document.createElement("i"),b=document.createElement("b");q.className="q"+(j===gg()-1?" u":"")+(i===chi&&!v.fine&&v.g===j?" ora":"");a.textContent=segni(c.t,j===gg()-1).join("");b.textContent=c.tot??"";q.append(a,b);r.append(q)});const z=document.createElement("div");z.className="tot";z.textContent=punti(g.t,gg());r.append(z);t.append(r)})}
+// ---- mouse: muovi per scegliere il posto, tieni premuto e spingi in su
+{let d=null;cv.addEventListener("pointermove",e=>{if(d){d.p.push([e.clientX,e.clientY,e.timeStamp]);return}if(B.tu&&fase==="mira")x=clamp((e.clientX/innerWidth-.5)*4,-1,1)});cv.addEventListener("pointerdown",e=>{if(B.st!=="gioco"||!B.tu||fase!=="mira")return;d={p:[[e.clientX,e.clientY,e.timeStamp]]};tieni=true;cv.setPointerCapture(e.pointerId)});cv.addEventListener("pointerup",e=>{if(!d)return;const p=d.p,f=p.at(-1),i=p.find(q=>f[2]-q[2]<160)||p[0],dt=Math.max(.02,(f[2]-i[2])/1000),v=(i[1]-f[1])/innerHeight/dt;d=null;tieni=false;if(v>.35&&fase==="mira")lancia(4.5+v*1.5,(f[0]-i[0])/Math.max(60,i[1]-f[1])*.05,0)})}
+const rot=B.rotolio(190,.7);let legni=0;
+function suoni(){for(const[k,v]of S.ev){if(k==="legno"||k==="botta"||k==="giu"){if(performance.now()-legni<14)continue;legni=performance.now();const f=1050+Math.random()*700,a=clamp((v||1)*.07,.04,.4);B.tono(f,f*.82,.07,a*.55,"triangle");B.fruscio(f*1.6,.05,a,0,2)}else if(k==="canale"){B.tono(140,60,.3,.3);B.fruscio(300,.25,.3)}else if(k==="sponda"){B.tono(180,120,.12,.25)}else if(k==="fondo"){B.tono(70,40,.35,.5);B.fruscio(240,.3,.4)}}S.ev.length=0}
+const sm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)},asse=new T.Vector3;let t=0;
+function giro(dt){t+=dt;fT+=dt;const g=L[chi];
+  if(fase==="rotola"&&dt){let f=false;acc+=dt;while(acc>=1/240&&!f){acc-=1/240;f=passoP(S,1/240)}suoni();if(f)contato()}
+  if(fase==="pulisci"&&fT>2.5&&B.st==="gioco")dopo();
+  const b=S.b,gira=fase==="rotola"&&b&&!b.fondo;rot(gira?clamp(b.vd*.035,0,.30)*(b.canale?.6:1):0,gira?.6+b.vd*.07:1);
+  // boccia: ferma sulla linea, oppure in corsa
+  if(b&&fase!=="mira"){bo.visible=!b.fondo;bo.position.set(b.x,b.h,-b.d);bo.rotation.set(-b.giro,0,b.eff*-.4)}else{bo.visible=B.st!=="sala"||true;const a=tieni?Math.sin(t*9)*.02:0;bo.position.set(x*.42,RB+(tieni?.10+a:0),.35);bo.rotation.set(.9,0,0)}
+  bos.visible=bo.visible;bos.position.copy(bo.position);bos.rotation.copy(bo.rotation);
+  fr.visible=fase==="mira"&&B.st!=="sala";if(fr.visible){fr.position.set(x*.42,.004,.1);fr.rotation.y=-mira*.034*3;fr.material.opacity=.55+.25*Math.sin(t*4)}sp.visible=!!+B.opt.sponde;
+  // i birilli in piedi si alzano mentre la barra porta via gli altri
+  const pu=fase==="pulisci",al=pu?sm(.55,.95,fT)*(1-sm(1.9,2.35,fT)):0,bz=pu?17.7+sm(.95,1.8,fT)*2.9:17.7;ba.visible=pu&&fT>.3&&fT<2.4;ba.position.set(0,.17+(1-sm(.3,.6,fT))*.7+sm(1.95,2.3,fT)*.7,-bz);
+  let o=0;for(const p of S.B){const via=!p.on,d=pu&&p.giu?Math.max(p.d,Math.min(20.6,bz+.1)):p.d;let y=p.h+(p.giu?0:al*.5)-.36*sm(19.5,19.9,d)-.07*sm(.55,.62,Math.abs(p.x));const a=p.giu?p.a:p.osc*Math.sin(p.oT*13);D.position.set(p.x,y+RP*.9*Math.abs(Math.sin(a)),-d);asse.set(-p.fd,0,-p.fx);D.quaternion.setFromAxisAngle(asse,a);D.scale.setScalar(via||p.giu&&d>20.5?0:1);D.updateMatrix();im.setMatrixAt(p.i,D.matrix);ims.setMatrixAt(p.i,D.matrix);
+    const c=HP*.5*Math.sin(a);D.position.set(p.x+p.fx*c,.004,-(d+p.fd*c));D.quaternion.setFromAxisAngle(q1.set(0,1,0),Math.atan2(-p.fd,p.fx)*-1);const z=via||d>19.5||al>.1&&!p.giu||Math.abs(p.x)>.54?0:1;D.scale.set(z*(.16+.3*Math.abs(Math.sin(a))),1,z*.16);D.updateMatrix();om.setMatrixAt(o++,D.matrix)}
+  D.position.set(bo.position.x,.005,bo.position.z);D.quaternion.identity();D.scale.setScalar(bo.visible&&(!b||!b.canale||fase==="mira")?.32:0);D.updateMatrix();om.setMatrixAt(10,D.matrix);im.instanceMatrix.needsUpdate=ims.instanceMatrix.needsUpdate=om.instanceMatrix.needsUpdate=true;
+  // camera: dietro alla boccia, poi la segue fino ai birilli
+  const segue=fase==="rotola"||pu,bd=b?Math.min(b.d,17):0,vz=segue?-Math.min(13.6,Math.max(-3.4,bd-3.6)):3.4,vy=segue?1.35-.2*sm(8,16,bd):1.35,vl=segue?-18.6:-11,k=1-Math.exp(-dt*(segue?3.6:2.4));cz+=(vz-cz)*k;cy+=(vy-cy)*k;cl+=(vl-cl)*k;const sala=B.st==="sala"&&fase!=="fine";cam.position.set(sala?-1.1+Math.sin(t*.12)*.5:0,cy,sala?cz-1:cz);cam.lookAt(sala?1.2:0,.28,cl);
+  $("#aiuto").hidden=fase!=="mira";if(fase==="mira"&&g)testo($("#aiuto"),B.tu?"Muovi il mouse per scegliere il posto, poi tieni premuto e spingi in su.":tieni?"Oscilla e lascia il pulsante quando il telefono punta avanti.":g.nome+": scegli il posto sul telefono, poi tieni premuto il pulsante.");
+  R.render(sc,cam)}
+tingi(TINTE[0]);tabella();B.parti();window.__g={B,get S(){return S},get L(){return L},get chi(){return chi},get fase(){return fase},lancia,R,set x(v){x=v},set mira(v){mira=v}};
+})().catch(e=>{console.error(e);testo($("#car"),"Non riesco a caricare il gioco. Torna ai giochi e riprova.")});
+
+</script></body></html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1c2422"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M2 12a14 14 0 0 0 28 0z%27 fill=%27%23286b35%27/%3E%3Cpath d=%27M5 12a11 11 0 0 0 22 0z%27 fill=%27%23e0283a%27/%3E%3Cpath d=%27M11 15v2M16 17v2M21 15v2%27 stroke=%27%23140b08%27 stroke-width=%272%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<title>La tua lama, Frutta al volo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Caveat+Brush&display=swap">
+<style>
+:root{--carta:#fbf4df;--ink:#1c2422;--mut:#59604f;--line:#d5c9a6;--rosso:#b3261c;--c:#ffd23f;--pen:"Caveat Brush","Segoe Print",cursive}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;overscroll-behavior:none}[hidden]{display:none!important}
+body{background:var(--carta);color:var(--ink);font:600 18px/1.35 Barlow,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;min-height:52px;border-radius:6px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);padding:0 14px}button:focus-visible,input:focus-visible{outline:3px solid #1b6fb5;outline-offset:2px}button:active{transform:translateY(1px)}
+.sch{min-height:100%;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px;max-width:560px;margin-inline:auto}
+h1{font:400 42px/1 var(--pen);margin:4px 0 0;color:var(--rosso)}p{margin:0}.m{color:var(--mut);font-weight:500}
+label{display:grid;gap:4px}input{width:100%;-webkit-user-select:text;user-select:text}form{display:grid;gap:14px}
+.go{background:var(--rosso);border-color:var(--rosso);color:#fff;font:400 30px/1 var(--pen);min-height:66px;width:100%}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:8px}.due button{text-align:left;line-height:1.2;padding:7px 12px}small{display:block;font-weight:500;font-size:15px;color:var(--mut)}
+#es{background:var(--ink);color:#fff;border-radius:6px;padding:12px 14px}#avv{color:#a3210f}
+#pun{border:0;background:var(--c);color:var(--ink);min-height:104px;font:400 28px/1.05 var(--pen);border-radius:6px}#pun small{font-family:Barlow,sans-serif;color:inherit;margin-top:4px}
+#lama{position:fixed;inset:0;background:var(--c);color:var(--ink);touch-action:none}#lama.ko{background:#8d9694}
+#alto{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 0 calc(20px + env(safe-area-inset-left));pointer-events:none}#alto b{font:400 58px/.9 var(--pen)}#alto small{color:inherit;font-size:17px}#alto button{pointer-events:auto;background:var(--ink);border:0;color:#fff}
+#cen{position:absolute;inset:0;width:100%;border:0;border-radius:0;background:none;color:inherit;font:400 46px/1.05 var(--pen);padding:0 24px;touch-action:none}#cen:active{transform:none}#cen small{font:600 19px/1.35 Barlow,sans-serif;color:inherit;max-width:17em;margin:10px auto 0}
+#dito{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;border:5px solid var(--ink);pointer-events:none}
+#stop{position:absolute;z-index:3;inset:0;background:rgba(28,36,34,.97);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}#stop button{width:min(320px,100%)}#stop b{font:400 46px/1 var(--pen);margin-bottom:6px}
+#giu{position:fixed;inset:auto 0 0;background:#1c2422;color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));text-align:center;z-index:9}
+.polso h1{padding-right:66px}.polso #chi{visibility:hidden}</style></head><body>
+<main class="sch" id="chi"><h1>Frutta al volo</h1><form id="f"><label>Come ti chiami?<input id="nome" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go"></label><label id="cod">Codice scritto sullo schermo<input id="stz" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:4px"></label><button class="go">Entra</button></form><p id="avv" role="status"></p><p class="m">Il telefono diventa la lama. Se chiede di usare i sensori di movimento, tocca Consenti.</p></main>
+<main class="sch" id="sala" hidden><h1 id="ciao"></h1><p id="es" hidden></p><button id="pun"></button><p id="spi"></p><button class="go" id="vai">Gioca</button>
+ <div class="due"><button data-g="modo"></button><button data-g="dur"></button><button data-g="bombe"></button><button data-g="snd"></button><button id="com"></button><button id="sen"></button></div><p class="m">Tieni forte il telefono e lascia spazio davanti a te. Bastano gesti del polso.</p></main>
+<div id="lama" hidden><div id="alto"><div><b id="pt"></b><small id="sot"></small></div><button id="pausa">Pausa</button></div><button id="cen"></button><i id="dito" hidden></i><div id="stop" hidden><b>Pausa</b><button class="go" id="rip">Riprendi</button><button id="menu">Torna al menu</button></div></div>
+<div id="giu" role="status" hidden></div>
+<script>window.STANZA_PRE="frutta-al-volo-"</script>
+<script src="../../../lib/peerjs.min.js"></script>
+<script src="../../../lib/rete.js"></script>
+
+<script>
+"use strict";
+// ---- il telefono come lama: dove punta sullo schermo. x e y da -1 a 1.
+// In verticale si usa la gravità, quindi non scivola mai; in orizzontale il giroscopio, che si rimette al centro con un tocco.
+function Puntatore({su}){
+  const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nor=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+  let acceso=false,visto=false,up=null,fw=[0,1,0],ri=[1,0,0],vx=0,y0=0,sens=1,t0=0,lp=null,conv=0,E=[0,0],fin=null,inizio=true;
+  const CONV=[r=>[r.alpha,r.beta,r.gamma],r=>[r.beta,r.gamma,r.alpha]]; // i browser non sono d'accordo su quale asse sia "alpha": lo si scopre dal vivo
+  const gira=(u,w,dt)=>{const c=cr(w,u);return nor(u.map((v,i)=>v-c[i]*dt))};
+  const alza=()=>Math.asin(Math.max(-1,Math.min(1,dt3(fw,up))));
+  function moto(e){const g=e.accelerationIncludingGravity,r=e.rotationRate;if(!g||g.x==null||!r||r.alpha==null)return;visto=true;const a=e.acceleration,G=[g.x,g.y,g.z],t=e.timeStamp||performance.now(),dt=t0?Math.min(.06,Math.max(.001,(t-t0)/1000)):.016;t0=t;
+    let m;if(a&&a.x!=null)m=[g.x-a.x,g.y-a.y,g.z-a.z];else{lp=lp?lp.map((v,i)=>v+(G[i]-v)*.1):G;m=lp}if(IOS)m=m.map(v=>-v);const n=Math.hypot(...m);if(n<3)return;m=m.map(v=>v/n);
+    const W=CONV.map(f=>f(r).map(v=>(v||0)*Math.PI/180)),w=W[conv];
+    if(!fin)fin={u:[m,m],t:0,a:0};fin.u=fin.u.map((u,i)=>gira(u,W[i],dt));fin.t+=dt;fin.a+=Math.hypot(...w)*dt;if(Math.hypot(...w)>5)fin.no=true;if(fin.t>.12){if(fin.a>.12&&!fin.no){fin.u.forEach((u,i)=>E[i]=E[i]*.93+Math.hypot(u[0]-m[0],u[1]-m[1],u[2]-m[2]));if(E[1-conv]<E[conv]*.6&&E[conv]>.25)conv=1-conv}fin=null}
+    if(!up)up=m;up=nor(gira(up,w,dt).map((v,i)=>v+(m[i]-v)*Math.min(1,dt*4)));
+    if(inizio){inizio=false;centra()}
+    const c=cr(fw,up),l=Math.hypot(...c);if(l>.3)ri=c.map(v=>v/l);
+    const K=sens/(25*Math.PI/180);vx-=dt3(w,up)*dt*K;if(Math.abs(vx)>1.6)vx=1.6*Math.sign(vx);else if(Math.abs(vx)>1)vx-=Math.sign(vx)*Math.min(Math.abs(vx)-1,dt*.35);
+    const y=(alza()-y0)*K*16/9;su(Math.max(-1,Math.min(1,vx)),Math.max(-1,Math.min(1,y)),dt,Math.hypot(...w),{yaw:-dt3(w,up),giro:dt3(w,fw),up,w})}
+  // "avanti" è la punta del telefono se lo tieni come un telecomando, il retro se lo tieni dritto davanti a te
+  function centra(){if(!up)return;fw=Math.abs(up[1])<.8?[0,1,0]:[0,0,-1];vx=0;y0=alza()}
+  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},centra,set sens(v){sens=v},get conv(){return conv},
+    async accendi(){if(acceso)return true;if(!this.possibile())return false;try{if(!window.parent?.polso?.sensori&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=="granted")return false}catch{return false}
+      addEventListener("devicemotion",moto);acceso=true;for(let i=0;i<15&&!visto;i++)await new Promise(r=>setTimeout(r,80));if(!visto){removeEventListener("devicemotion",moto);acceso=false}return acceso}}}
+if(typeof module!=="undefined")module.exports=Puntatore;
+
+const $=q=>document.querySelector(q),mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}},testo=(q,t)=>{if(q.textContent!==t)q.textContent=t};
+let id=new URLSearchParams(location.search).get("id")||mem("bil-id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4);mem("bil-id",id)}
+let ws=null,s=null,stanza=pulito(location.hash.slice(1)),tocco=mem("frutta-com")==="tocco",conta=0;const manda=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
+$("#nome").value=mem("bil-nome")||"";$("#cod").hidden=stanza.length===6;addEventListener("hashchange",()=>location.reload());
+// ---- la lama: i punti partono a coppie, trenta volte al secondo
+const SENS=[["Calma",.7],["Normale",1],["Veloce",1.45]];let se=+(mem("frutta-sens")||1),coda=[],nuovo=false,ux=9,uy=9,fermo=0;
+function punto(x,y,dt){const q=Math.abs(x-ux)+Math.abs(y-uy);if(q<.0015){fermo+=dt;if(!coda.length)return}coda.push(Math.round(x*1000),Math.round(y*1000),Math.round((dt+fermo)*1000));fermo=0;ux=x;uy=y;if(coda.length>=6||q<.0015)spedisci()}
+function spedisci(){if(!coda.length)return;manda(nuovo?{c:coda,n:1}:{c:coda});coda=[];nuovo=false}
+const G=Puntatore({su:(x,y,dt)=>{if(!tocco&&s&&!document.hidden)punto(x,y,dt)}});G.sens=SENS[se][1];
+const centra=()=>{G.centra();nuovo=true;vibra(18)};
+let luce=null;async function sveglio(){try{if(navigator.wakeLock&&(!luce||luce.released))luce=await navigator.wakeLock.request("screen")}catch{}}
+function pieno(){const d=document.documentElement;try{const p=d.requestFullscreen&&!document.fullscreenElement&&d.requestFullscreen({navigationUI:"hide"});p&&p.then&&p.then(()=>!tocco&&screen.orientation&&screen.orientation.lock&&screen.orientation.lock("portrait").catch(()=>{})).catch(()=>{})}catch{}}
+const vibra=v=>{try{navigator.vibrate&&navigator.vibrate(v)}catch{}};
+$("#f").onsubmit=async e=>{e.preventDefault();const n=$("#nome").value.trim();if(!n){$("#nome").focus();return}if(stanza.length<6)stanza=pulito($("#stz").value);if(stanza.length<6){stanza="";$("#stz").focus();return}mem("bil-nome",n);document.activeElement&&document.activeElement.blur();
+  const att=G.accendi();pieno();sveglio();if(!await att)tocco=true;$("#chi").hidden=true;collega(n);mostra()};
+function collega(n){const w=ws=new Canale(stanza,id,n);w.onopen=()=>{conta=0;nuovo=true;$("#giu").hidden=true};
+  w.onmessage=e=>{if(e.data==="0")return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.s){s=m.s;mostra()}if(m.v)vibra(m.v)};
+  w.onclose=()=>{if(ws!==w)return;if(!s&&(w.assente||conta>1)){ws=null;conta=0;$("#giu").hidden=true;testo($("#avv"),w.assente?`Non trovo lo schermo ${stanza}. Controlla che il gioco sia aperto e che il codice sia giusto.`:"Questa rete non lascia passare il collegamento. Usa lo stesso Wi-Fi dello schermo, non quello per gli ospiti.");$("#cod").hidden=false;$("#stz").value=stanza;stanza="";$("#sala").hidden=$("#lama").hidden=true;$("#chi").hidden=false;return}testo($("#giu"),s?"Collegamento perso, riprovo…":"Mi collego allo schermo…");$("#giu").hidden=false;setTimeout(()=>{if(ws===w)collega(n)},Math.min(2500,400+300*conta++))}}
+setInterval(()=>{if(ws&&ws.readyState===1)ws.send("0")},2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ws){sveglio();nuovo=true;if(ws.readyState>1)collega(mem("bil-nome")||"Ospite")}});
+const riga=(b,a,t)=>{b.textContent="";const m=document.createElement("small");m.textContent=a;b.append(m,t)},sotto=(b,t,a)=>{const k=t+"|"+a;if(b.dataset.k===k)return;b.dataset.k=k;b.textContent=t;const m=document.createElement("small");m.textContent=a;b.append(m)};
+function mostra(){if(!$("#chi").hidden)return;const gioca=s&&(s.st==="gioco"||s.st==="pausa");$("#sala").hidden=!s||gioca;$("#lama").hidden=!gioca;if(!s){testo($("#giu"),"Mi collego allo schermo…");$("#giu").hidden=false;return}$("#giu").hidden=true;
+  if(s.st==="pieno"){$("#sala").hidden=true;testo($("#giu"),"Ci sono già quattro giocatori.");$("#giu").hidden=false;return}
+  document.documentElement.style.setProperty("--c",s.c);testo($("#ciao"),"Ciao "+s.n);$("#es").hidden=!s.e;testo($("#es"),s.e);
+  sotto($("#pun"),tocco?"Striscia il dito qui":"Punta la TV e tocca qui",tocco?"La lama segue il dito":"Mette la tua lama al centro");testo($("#spi"),"Prova sullo schermo: se tagli l'anguria si comincia.");
+  for(const[k,a]of[["modo","Gioco"],["dur","Durata"],["bombe","Bombe"],["snd","Suoni della TV"]]){const b=$(`[data-g=${k}]`);riga(b,a,s.opz[k]);b.hidden=s.coop&&k==="dur"}
+  riga($("#com"),"Comandi",tocco?"Dito":"Movimento");riga($("#sen"),"Velocità della lama",SENS[se][0]);$("#sen").hidden=tocco;
+  testo($("#pt"),String(s.coop?s.sq:s.pt));testo($("#sot"),s.coop?(s.vite===1?"frutti, ultimo errore":"frutti, "+s.vite+" errori ancora"):s.pt===1?"punto":"punti");$("#lama").classList.toggle("ko",!!s.ko);
+  if(!s.ci)sotto($("#cen"),"Aspetta","Entri dalla prossima partita");else if(s.ko)sotto($("#cen"),"Bomba!","La lama riparte subito");else sotto($("#cen"),tocco?"Striscia il dito":"Taglia!",tocco?"Lo schermo del telefono è la TV":"Se la lama non è dove punti, punta il centro della TV e tocca qui");$("#stop").hidden=s.st!=="pausa"}
+document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>manda({gira:b.dataset.g}));$("#vai").onclick=()=>{pieno();manda({vai:1})};$("#rip").onclick=()=>manda({vai:1});$("#menu").onclick=()=>manda({menu:1});$("#pausa").onclick=()=>manda({pausa:1});
+$("#sen").onclick=()=>{se=(se+1)%3;mem("frutta-sens",se);G.sens=SENS[se][1];centra();mostra()};
+$("#com").onclick=async()=>{if(tocco){const ok=await G.accendi();if(!ok){testo($("#giu"),G.possibile()?"Il telefono non dà i sensori. Su iPhone: chiudi la pagina, riaprila e tocca Consenti.":"Questo telefono non ha i sensori di movimento nel browser.");$("#giu").hidden=false;setTimeout(()=>$("#giu").hidden=true,4500);return}tocco=false;mem("frutta-com","mov");centra()}else{tocco=true;mem("frutta-com","tocco")}mostra()};
+// dito: il riquadro vale tutto lo schermo della TV. Col movimento, lo stesso riquadro rimette la lama al centro
+for(const R of[$("#pun"),$("#cen")]){let D=null;const pos=e=>{const r=R.getBoundingClientRect();return[Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width*2-1)*1.08)),Math.max(-1,Math.min(1,(1-(e.clientY-r.top)/r.height*2)*1.08))]};R.style.touchAction="none";
+  R.addEventListener("pointerdown",e=>{if(!tocco){if(R.id==="pun")centra();else D={t:e.timeStamp,x:e.clientX,y:e.clientY};return}try{R.setPointerCapture(e.pointerId)}catch{}D={t:e.timeStamp};nuovo=true;coda=[];ux=9;punto(...pos(e),.016);segno(e)});
+  R.addEventListener("pointermove",e=>{if(!tocco||!D)return;for(const q of e.getCoalescedEvents&&e.getCoalescedEvents().length?e.getCoalescedEvents():[e]){if(q.timeStamp-D.t<9)continue;punto(...pos(q),Math.max(.004,(q.timeStamp-D.t)/1000));D.t=q.timeStamp}segno(e)});
+  for(const n of["pointerup","pointercancel"])R.addEventListener(n,e=>{if(!tocco&&D&&n==="pointerup"&&e.timeStamp-D.t<400&&Math.hypot(e.clientX-D.x,e.clientY-D.y)<24)centra();if(tocco)spedisci();D=null;$("#dito").hidden=true});
+  const segno=e=>{if(R.id!=="cen")return;const d=$("#dito");d.hidden=false;d.style.left=e.clientX+"px";d.style.top=e.clientY+"px"}}
+for(const n of["gesturestart","contextmenu","dblclick"])document.addEventListener(n,e=>e.preventDefault());document.addEventListener("touchmove",e=>{if(!$("#lama").hidden)e.preventDefault()},{passive:false});if(POLSO)$("#f").requestSubmit();
+</script></body></html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#e9eef0"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%232fc1e4%27/%3E%3Crect x=%2711%27 y=%275%27 width=%2710%27 height=%2722%27 rx=%273.5%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2716%27 cy=%2712%27 r=%272.5%27 fill=%27%230f86a8%27/%3E%3C/svg%3E">
+<title>Telecomando Polso</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<style>
+:root{--ink:#3d4a52;--mut:#5f6e77;--blu:#0f86a8;--luce:#2fc1e4;--c:#1c93cf;--f:"M PLUS Rounded 1c","Trebuchet MS",sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;margin:0;overscroll-behavior:none}[hidden]{display:none!important}
+body{background:linear-gradient(#fbfcfc,#e3eaed) fixed;color:var(--ink);font:700 18px/1.35 var(--f);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}button{border:0;background:#fff;box-shadow:0 0 0 3px #c2ccd1,0 4px 8px rgba(60,80,90,.18);border-radius:30px;min-height:56px;cursor:pointer}button:active{transform:translateY(2px);box-shadow:0 0 0 3px var(--luce)}button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:4px}
+.sch{min-height:100%;max-width:520px;margin:auto;padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:34px;font-weight:800;line-height:1.1}p{margin:0;font-weight:500}form{display:grid;gap:16px}label{display:grid;gap:6px}input{width:100%;min-height:56px;border:3px solid #c2ccd1;border-radius:16px;padding:0 16px;background:#fff;-webkit-user-select:text;user-select:text}
+.go{background:var(--blu);color:#fff;box-shadow:0 4px 10px rgba(15,134,168,.35);font-size:22px;font-weight:800;min-height:64px}#avv{color:#a3210f;font-weight:700}
+#av{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border:0;padding:0;margin:0}#av legend{padding:0 0 8px}#av button{min-height:0;aspect-ratio:1;border-radius:22px;padding:4px}#av button[aria-pressed=true]{box-shadow:0 0 0 5px var(--luce)}#av img{width:100%;height:100%;display:block;transform:scale(1.4)}
+#tel{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:14px;padding:max(18px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom));touch-action:none;max-width:460px;margin:auto}
+#io{display:flex;align-items:center;gap:10px;width:100%}#io img{width:52px;height:52px;transform:scale(1.4)}#io b{font-size:22px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#luci{display:flex;gap:8px}#luci i{width:14px;height:14px;border-radius:4px;background:#c5d0d5}#luci i.on{background:var(--luce);box-shadow:0 0 10px var(--luce)}
+#cen{display:grid;place-content:center;justify-items:center;gap:22px;width:100%}#a{width:min(52vw,210px);height:min(52vw,210px);border-radius:50%;font-size:84px;font-weight:800;color:var(--mut);padding:0}#dove{min-height:1.4em;text-align:center;font-weight:700}#tap{width:100%;height:100%;min-height:210px;border-radius:26px;background:#f4f7f8;box-shadow:inset 0 0 0 3px #c2ccd1;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mut);touch-action:none}
+.riga{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%}.riga button{display:grid;place-content:center;justify-items:center;line-height:1.15;font-size:17px;padding:6px 4px;min-height:64px}.riga button svg{width:26px;height:26px}
+#vetro{position:fixed;inset:0;width:100%;height:100%;border:0;background:#e9eef0}#hm{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:5;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--blu)}#hm svg{width:28px;height:28px}
+#giu{position:fixed;inset:auto 0 0;background:var(--ink);color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;z-index:9}
+@media(orientation:landscape) and (max-height:520px){#tel{max-width:none;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;align-items:center}#cen{grid-column:1;grid-row:2}#io{grid-column:1/3}#bot{grid-column:2;grid-row:2}#a{width:46vh;height:46vh;font-size:60px}#dove{display:none}}
+</style></head><body>
+<main class="sch" id="chi"><h1>Il tuo telecomando</h1><form id="f"><label>Come ti chiami?<input id="nome" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go"></label><label id="cod">Codice scritto sulla TV<input id="stz" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:4px"></label><fieldset id="av"><legend>Scegli chi sei</legend></fieldset><button class="go">Entra</button></form><p id="avv" role="status"></p><p>Se il telefono chiede di usare i sensori di movimento, tocca Consenti.</p></main>
+<main id="tel" hidden><div id="io"><img alt=""><b></b><span id="luci" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+ <div id="cen"><button id="a" aria-label="A, premi">A</button><div id="tap" hidden>Muovi il dito per spostare la freccia, un tocco preme</div><p id="dove"></p></div>
+ <div id="bot" style="display:grid;gap:14px;width:100%"><div class="riga"><button id="b">Indietro</button><button id="hom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg>Giochi</button><button id="mira">Centra</button></div><div class="riga"><button id="vm">Musica -</button><button id="vp">Musica +</button><button id="com"></button></div></div></main>
+<iframe id="vetro" hidden title="Comandi del gioco" allow="accelerometer; gyroscope; fullscreen; screen-wake-lock; autoplay"></iframe><button id="hm" hidden aria-label="Torna ai giochi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg></button>
+<div id="giu" role="status" hidden></div>
+<script>window.STANZA_PRE="polso-console-"</script>
+<script src="../../lib/peerjs.min.js"></script>
+<script src="../../lib/rete.js"></script>
+
+<script>
+"use strict";
+// ---- il telefono come lama: dove punta sullo schermo. x e y da -1 a 1.
+// In verticale si usa la gravità, quindi non scivola mai; in orizzontale il giroscopio, che si rimette al centro con un tocco.
+function Puntatore({su}){
+  const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+  const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nor=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+  let acceso=false,visto=false,up=null,fw=[0,1,0],ri=[1,0,0],vx=0,y0=0,sens=1,t0=0,lp=null,conv=0,E=[0,0],fin=null,inizio=true;
+  const CONV=[r=>[r.alpha,r.beta,r.gamma],r=>[r.beta,r.gamma,r.alpha]]; // i browser non sono d'accordo su quale asse sia "alpha": lo si scopre dal vivo
+  const gira=(u,w,dt)=>{const c=cr(w,u);return nor(u.map((v,i)=>v-c[i]*dt))};
+  const alza=()=>Math.asin(Math.max(-1,Math.min(1,dt3(fw,up))));
+  function moto(e){const g=e.accelerationIncludingGravity,r=e.rotationRate;if(!g||g.x==null||!r||r.alpha==null)return;visto=true;const a=e.acceleration,G=[g.x,g.y,g.z],t=e.timeStamp||performance.now(),dt=t0?Math.min(.06,Math.max(.001,(t-t0)/1000)):.016;t0=t;
+    let m;if(a&&a.x!=null)m=[g.x-a.x,g.y-a.y,g.z-a.z];else{lp=lp?lp.map((v,i)=>v+(G[i]-v)*.1):G;m=lp}if(IOS)m=m.map(v=>-v);const n=Math.hypot(...m);if(n<3)return;m=m.map(v=>v/n);
+    const W=CONV.map(f=>f(r).map(v=>(v||0)*Math.PI/180)),w=W[conv];
+    if(!fin)fin={u:[m,m],t:0,a:0};fin.u=fin.u.map((u,i)=>gira(u,W[i],dt));fin.t+=dt;fin.a+=Math.hypot(...w)*dt;if(Math.hypot(...w)>5)fin.no=true;if(fin.t>.12){if(fin.a>.12&&!fin.no){fin.u.forEach((u,i)=>E[i]=E[i]*.93+Math.hypot(u[0]-m[0],u[1]-m[1],u[2]-m[2]));if(E[1-conv]<E[conv]*.6&&E[conv]>.25)conv=1-conv}fin=null}
+    if(!up)up=m;up=nor(gira(up,w,dt).map((v,i)=>v+(m[i]-v)*Math.min(1,dt*4)));
+    if(inizio){inizio=false;centra()}
+    const c=cr(fw,up),l=Math.hypot(...c);if(l>.3)ri=c.map(v=>v/l);
+    const K=sens/(25*Math.PI/180);vx-=dt3(w,up)*dt*K;if(Math.abs(vx)>1.6)vx=1.6*Math.sign(vx);else if(Math.abs(vx)>1)vx-=Math.sign(vx)*Math.min(Math.abs(vx)-1,dt*.35);
+    const y=(alza()-y0)*K*16/9;su(Math.max(-1,Math.min(1,vx)),Math.max(-1,Math.min(1,y)),dt,Math.hypot(...w),{yaw:-dt3(w,up),giro:dt3(w,fw),up,w})}
+  // "avanti" è la punta del telefono se lo tieni come un telecomando, il retro se lo tieni dritto davanti a te
+  function centra(){if(!up)return;fw=Math.abs(up[1])<.8?[0,1,0]:[0,0,-1];vx=0;y0=alza()}
+  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},centra,set sens(v){sens=v},get conv(){return conv},
+    async accendi(){if(acceso)return true;if(!this.possibile())return false;try{if(!window.parent?.polso?.sensori&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=="granted")return false}catch{return false}
+      addEventListener("devicemotion",moto);acceso=true;for(let i=0;i<15&&!visto;i++)await new Promise(r=>setTimeout(r,80));if(!visto){removeEventListener("devicemotion",moto);acceso=false}return acceso}}}
+if(typeof module!=="undefined")module.exports=Puntatore;
+
+const $=q=>document.querySelector(q),mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}},testo=(q,t)=>{if(q.textContent!==t)q.textContent=t};
+let id=new URLSearchParams(location.search).get("id")||mem("bil-id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4)}mem("bil-id",id);
+let ws=null,c=null,stanza=pulito(location.hash.slice(1)),av=+(mem("polso-av")??Math.random()*8|0),tocco=mem("polso-com")==="tocco",conta=0,figlio=null,dentro="",nome=mem("bil-nome")||"",col=["#1c93cf","#e0567f","#3fa34d","#e08a17"];
+const spedisci=t=>{if(ws&&ws.readyState===1)ws.send(t)},P=o=>spedisci(JSON.stringify({P:o})),vibra=v=>{try{navigator.vibrate&&navigator.vibrate(v)}catch{}};
+$("#nome").value=nome;$("#cod").hidden=stanza.length===6;addEventListener("hashchange",()=>location.reload());
+for(let i=0;i<8;i++){const b=document.createElement("button"),m=document.createElement("img");b.type="button";m.src=`../img/amico${i}.webp`;m.alt=["Anguria","Arancia","Limone","Mela","Pera","Fragola","Ananas","Cocco"][i];b.append(m);b.onclick=()=>{av=i;mem("polso-av",i);scelti()};$("#av").append(b)}const scelti=()=>[...$("#av").querySelectorAll("button")].forEach((b,i)=>b.setAttribute("aria-pressed",i===av));scelti();
+// ---- freccia sulla TV
+let ux=9,uy=9,uT=0;const G=Puntatore({su:(x,y)=>{if(tocco||!c||c.s!=="menu"||document.hidden)return;muovi(x,y)}});function muovi(x,y){const t=performance.now();if(t-uT<28||Math.abs(x-ux)+Math.abs(y-uy)<.002)return;uT=t;ux=x;uy=y;P({c:[Math.round(x*1000),Math.round(y*1000)]})}
+let luce=null;async function sveglio(){try{if(navigator.wakeLock&&(!luce||luce.released))luce=await navigator.wakeLock.request("screen")}catch{}}
+function pieno(){const d=document.documentElement;try{const p=d.requestFullscreen&&!document.fullscreenElement&&d.requestFullscreen({navigationUI:"hide"});p&&p.catch&&p.catch(()=>{})}catch{}}
+$("#f").onsubmit=async e=>{e.preventDefault();const n=$("#nome").value.trim();if(!n){$("#nome").focus();return}if(stanza.length<6)stanza=pulito($("#stz").value);if(stanza.length<6){stanza="";$("#stz").focus();return}nome=n;mem("bil-nome",n);document.activeElement&&document.activeElement.blur();const att=G.accendi();pieno();sveglio();polso.sensori=await att;if(!polso.sensori)tocco=true;$("#chi").hidden=true;collega();mostra()};
+// ---- ponte per i comandi dei giochi, che girano nel riquadro
+window.polso={sensori:false,casa:()=>P({h:1}),canale(){const k={readyState:0,send(t){if(this.readyState===1&&t!=="0")spedisci(t)},close(){if(this.readyState===3)return;this.readyState=3;this.onclose&&this.onclose()}};figlio=k;setTimeout(()=>{if(figlio!==k)return;k.readyState=1;k.onopen&&k.onopen();for(const t of attesa.splice(0))k.onmessage&&k.onmessage({data:t})},0);return k}};
+let attesa=[];
+function collega(){const w=ws=new Canale(stanza,id,nome);w.onopen=()=>{conta=0;$("#giu").hidden=true;P({av})};
+  w.onmessage=e=>{const t=e.data;if(t==="0")return;if(t.startsWith('{"P":')){let m;try{m=JSON.parse(t).P}catch{return}if(m.v)vibra(m.v);if(m.s){c=m;mostra()}return}if(figlio&&figlio.readyState===1)figlio.onmessage&&figlio.onmessage({data:t});else{attesa=attesa.filter(x=>!/^\{"s"/.test(x)||!/^\{"s"/.test(t));attesa.push(t);if(attesa.length>8)attesa.shift()}};
+  w.onclose=()=>{if(ws!==w)return;if(!c&&(w.assente||conta>1)){ws=null;conta=0;$("#giu").hidden=true;testo($("#avv"),w.assente?`Non trovo la TV con codice ${stanza}. Controlla che la pagina sia aperta e il codice giusto.`:"Questa rete non lascia passare il collegamento. Usa lo stesso Wi-Fi della TV, non quello per gli ospiti.");$("#cod").hidden=false;$("#stz").value=stanza;stanza="";$("#tel").hidden=true;$("#chi").hidden=false;return}testo($("#giu"),c?"Collegamento perso, riprovo…":"Mi collego alla TV…");$("#giu").hidden=false;setTimeout(()=>{if(ws===w)collega()},Math.min(2500,400+300*conta++))}}
+setInterval(()=>spedisci("0"),2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ws){sveglio();if(ws.readyState>1)collega()}});
+function mostra(){if(!$("#chi").hidden)return;const f=$("#vetro");if(!c){testo($("#giu"),"Mi collego alla TV…");$("#giu").hidden=false;$("#tel").hidden=true;return}if(c.s==="pieno"){testo($("#giu"),"Ci sono già quattro telefoni.");$("#giu").hidden=false;$("#tel").hidden=true;return}
+  const g=c.g||"";if(g!==dentro){dentro=g;figlio=null;attesa=[];if(g){f.src=new URL(g,location.href).href.split("#")[0]+(location.search||"")+"#"+stanza}else f.src="about:blank"}
+  const gioca=c.s==="gioco"&&!!g;f.hidden=!gioca;$("#tel").hidden=gioca;$("#hm").hidden=!gioca||!!c.in;document.documentElement.style.setProperty("--c",col[c.c]);$("#io img").src=`../img/amico${av}.webp`;testo($("#io b"),nome);[...$("#luci").children].forEach((l,i)=>l.className=i===c.c?"on":"");$("#a").hidden=tocco;$("#tap").hidden=!tocco;$("#mira").disabled=tocco;testo($("#com"),tocco?"Dito":"Movimento");testo($("#dove"),c.t||(tocco?"":"Punta la TV e premi A"))}
+const tasto=(q,f)=>{$(q).onclick=()=>{vibra(15);f()}};$("#a").addEventListener("pointerdown",e=>{e.preventDefault();P({a:1})});$("#a").onclick=e=>{if(e.detail===0)P({a:1})};tasto("#b",()=>P({b:1}));tasto("#hom",()=>P({h:1}));tasto("#hm",()=>P({h:1}));tasto("#mira",()=>{G.centra();ux=9});tasto("#vm",()=>P({vol:-1}));tasto("#vp",()=>P({vol:1}));
+$("#com").onclick=async()=>{if(tocco){const ok=await G.accendi();polso.sensori=ok;if(!ok){testo($("#giu"),"Il telefono non dà i sensori di movimento. Su iPhone: chiudi la pagina, riaprila e tocca Consenti.");$("#giu").hidden=false;setTimeout(()=>$("#giu").hidden=true,4500);return}tocco=false;G.centra()}else tocco=true;mem("polso-com",tocco?"tocco":"mov");mostra()};
+// dito: come il riquadro di un portatile
+{const T=$("#tap");let D=null,x=0,y=0;T.addEventListener("pointerdown",e=>{D={x:e.clientX,y:e.clientY,t:e.timeStamp,m:0};try{T.setPointerCapture(e.pointerId)}catch{}});T.addEventListener("pointermove",e=>{if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;D.m+=Math.abs(dx)+Math.abs(dy);D.x=e.clientX;D.y=e.clientY;x=Math.max(-1,Math.min(1,x+dx/T.clientWidth*2.2));y=Math.max(-1,Math.min(1,y-dy/T.clientHeight*2.2));muovi(x,y)});for(const n of["pointerup","pointercancel"])T.addEventListener(n,e=>{if(D&&n==="pointerup"&&D.m<14&&e.timeStamp-D.t<400)P({a:1});D=null})}
+for(const n of["gesturestart","contextmenu","dblclick"])document.addEventListener(n,e=>e.preventDefault());
+</script></body></html>

@@ -66,7 +66,7 @@ form{display:flex;gap:8px}form input{flex:1;-webkit-user-select:text;user-select
 @media(prefers-reduced-motion:reduce){#tira.trema .porta i{animation:none}}
 @media(orientation:portrait){.facile #zone{grid-template-columns:1fr;grid-template-rows:1.25fr 1fr}.facile #bot{grid-template-rows:none;grid-template-columns:1fr 1.9fr}#mossa{font-size:20px;padding:0}.facile.manc #bot{grid-template-columns:1.9fr 1fr}.facile.manc #mossa{order:2}.facile.manc #pad{order:0}}
 @media(prefers-reduced-motion:reduce){#sug.via{transition:none}}
-</style></head><body>
+.polso h1{padding-right:66px}.polso #chi{visibility:hidden}</style></head><body>
 <main id="sala">
  <h1>Vietato rullare</h1>
  <section id="chi"><h2>Come ti chiami?</h2><form id="f"><input id="nome" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="go" aria-label="Il tuo nome"><button>Entra</button></form><label id="cod" hidden style="display:block;margin-top:12px">Codice scritto sullo schermo<input id="stanza" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;margin-top:4px;text-transform:uppercase;letter-spacing:4px;-webkit-user-select:text;user-select:text"></label><p id="nota" role="status" hidden style="margin-top:10px;color:#a51a14;font-weight:600"></p></section>
@@ -202,4 +202,5 @@ function giro(){requestAnimationFrame(giro);if($("#gioco").hidden){if(K.d){K.d=n
   if($("#seq").textContent&&performance.now()-seqT>1500)$("#seq").textContent="";
   if(sporco){sporco=false;manda({c:[+Z[0].f.toFixed(3),+Z[0].a.toFixed(2),+Z[1].f.toFixed(3),+Z[1].a.toFixed(2),tieni]})}}
 giro();
+if(typeof POLSO!=="undefined"&&POLSO)$("#f").requestSubmit();
 </script></body></html>

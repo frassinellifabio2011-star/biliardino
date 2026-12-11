@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Labirinto</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap"><style>:root{--tema:#2d7d46;--fondo:#2a1f17}:root{--ink:#2b363c;--mut:#5d6a71;--f:"M PLUS Rounded 1c","Trebuchet MS",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}[hidden]{display:none!important}
+body{background:var(--fondo);color:var(--ink);font:700 clamp(14px,min(1.3vw,2.2vh),26px)/1.3 var(--f);-webkit-user-select:none;user-select:none}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;min-height:2.7em;border:0;border-radius:2em;background:#fff;box-shadow:0 0 0 .18em #c2ccd1;padding:.3em 1em;cursor:pointer}button:focus-visible{outline:4px solid #0f86a8;outline-offset:3px}button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 .18em var(--ink)}
+#sala{position:fixed;right:2.4vw;top:50%;transform:translateY(-50%);max-height:95vh;width:min(36vw,620px);min-width:330px;background:#f8fafa;border-radius:1.6em;padding:1.2em 1.4em 1.4em;display:flex;flex-direction:column;gap:.8em;overflow:auto;scrollbar-width:thin;box-shadow:0 1.2em 3em rgba(0,0,0,.35)}#sala h1{margin:0;font-size:2.3em;line-height:1.05;font-weight:800;color:var(--tema)}#sala p{margin:0;font-weight:500;color:var(--mut)}
+#vai{font-size:1.5em;font-weight:800;background:var(--tema);color:#fff;box-shadow:none;min-height:2.4em}fieldset{border:0;margin:0;padding:0}legend{padding:0 0 .35em}.seg{display:flex;gap:.6em;flex-wrap:wrap;padding:.18em}.seg button{flex:1}
+#chi{display:flex;flex-wrap:wrap;gap:.6em;margin:0;padding:.2em;list-style:none}#chi li,.pl{display:flex;align-items:center;gap:.4em;background:#fff;border-radius:2em;padding:.1em .9em .1em .2em;box-shadow:0 0 0 .2em var(--c)}#chi img,.pl img{width:2.2em;height:2.2em;transform:scale(1.35)}#esito{background:#fff;border-radius:1em;padding:.7em .9em}#esito b{font-size:1.5em;font-weight:800;line-height:1.1;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}#msg{position:absolute;left:50%;top:36vh;transform:translateX(-50%);background:#f8fafa;border-radius:1em;padding:.4em 1.5em .5em;text-align:center;transition:opacity .2s;box-shadow:0 1em 3em rgba(0,0,0,.35);max-width:80vw}#msg b{display:block;font-size:clamp(34px,4.6vw,90px);line-height:1.1;font-weight:800;color:var(--tema)}#msg span{font-size:1.3em}#msg span:empty{display:none}
+#bt{position:absolute;right:1.6vw;bottom:2.2vh;display:flex;gap:.7em;pointer-events:auto}#bt button{background:rgba(24,34,40,.9);color:#fff;box-shadow:none}#car{position:fixed;inset:0;display:grid;place-content:center;background:var(--fondo);color:#fff;font-size:1.8em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#gare{position:absolute;left:1.6vw;top:2vh;display:grid;gap:.6em;margin:0;padding:0;list-style:none}#gare .pl{font-size:1.1em}#gare .pl b{font-size:1.35em;font-weight:800;margin-left:.2em}#gare .pl small{font-weight:500;color:var(--mut)}#tav{position:absolute;right:1.6vw;top:2vh;background:#f8fafa;border-radius:1.4em;padding:.35em 1.1em;font-size:1.15em;font-variant-numeric:tabular-nums}
+</style></head><body><canvas id="cv" aria-label="Labirinto"></canvas><div id="hud" hidden><div id="hg"></div><div id="msg" role="status"><b></b><span></span></div><div id="bt"><button id="pausa">Pausa</button><button id="esci">Esci</button></div></div><main id="sala" hidden><h1>Labirinto</h1><div id="esito" hidden><b></b><p></p></div><p>Porta la biglia dal cerchio verde al bersaglio rosso. Ognuno inclina per la sua, chi arriva prima prende più punti.</p><ul id="chi"></ul><button id="vai">Gioca</button><div id="opz" style="display:grid;gap:.8em"></div></main><div id="car">Un momento</div>
+<script src="../../lib/three.min.js"></script>
+<script src="../../lib/rete.js"></script>
+<script>
+"use strict";
+// ---- nitidezza della TV: scende solo se fatica a lungo, risale da sola nei momenti fermi ------------------
+// una finestra sono 90 fotogrammi (un secondo e mezzo). Un singhiozzo non conta; tre finestre lente di fila sì.
+// se un livello non regge lo si riprova più tardi, ogni volta aspettando il doppio
+function Ritmo(liv,max=4){let n=0,som=0,lenti=0,male=0,bene=0,meta=false;const no=Array(max+2).fill(0);let noM=0;
+  return{get liv(){return liv},get meta(){return meta},
+    // gap: millisecondi fra due fotogrammi; fermo: palla non in gioco. Vero se è cambiato qualcosa
+    passo(gap,fermo){n++;som+=gap;if(gap>(meta?42:21.5))lenti++;
+      if(n>=90){const media=som/n,q=lenti/n;n=som=lenti=0;if(q>.3||media>(meta?40:21)){male++;bene=0}else{male=Math.max(0,male-1);bene++}
+        if(male>=(media>30&&!meta?2:3)){male=bene=0;if(liv>0){no[liv]++;liv--;return true}if(!meta){meta=true;noM++;return true}return false}}
+      if(!fermo)return false;
+      if(meta){if(bene>=20*2**Math.min(noM-1,3)){meta=false;bene=0;return true}}
+      else if(liv<max&&bene>=8*2**Math.min(no[liv+1],4)){liv++;bene=0;return true}
+      return false}}}
+
+// ---- base comune ai giochi della console: stanza, giocatori, menu, pausa, suoni
+const $=q=>document.querySelector(q),testo=(q,t)=>{if(q.textContent!==t)q.textContent=t},clamp=(v,a,b)=>v<a?a:v>b?b:v,TINTE=["#1c93cf","#e0567f","#3fa34d","#e08a17"];
+// g: {k, opz:[{k,n,v:[[valore,scritta]]}], def, via(giocatori), dato(id,m), stato(p,g), giro(dt), sala()}
+function Base(g){
+  const P=new Map,opt={snd:1,q:3,...g.def},ult=new Map;try{Object.assign(opt,JSON.parse(localStorage.getItem(g.k+"-opzioni")))}catch{}const salva=()=>{try{localStorage.setItem(g.k+"-opzioni",JSON.stringify(opt))}catch{}};
+  const opz=[...g.opz,{k:"snd",n:"Suoni",v:[[1,"Accesi"],[0,"Spenti"]]}];let st="sala",ws=null,msg=null,esito=null,attesa=0;
+  const presenti=()=>[...P.values()].filter(p=>p.on),out=(id,o)=>ws&&P.has(id)&&ws.send(id+"|"+JSON.stringify(o));
+  let ac,rum;const audio=()=>{if(!ac&&+opt.snd)try{ac=new(window.AudioContext||webkitAudioContext)}catch{}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})};
+  const tono=(f,f2,len,vol,tipo="sine",da=0)=>{if(!ac||!+opt.snd)return;const t=ac.currentTime+da,o=ac.createOscillator(),q=ac.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);q.gain.setValueAtTime(vol,t);q.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+len+.02)};
+  const rumore=()=>{if(!rum){rum=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=rum.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return rum};
+  const fruscio=(f,len,vol,da=0,Q=1.2)=>{if(!ac||!+opt.snd)return;const t=ac.currentTime+da,n=ac.createBufferSource(),b=ac.createBiquadFilter(),q=ac.createGain();n.buffer=rumore();b.type="bandpass";b.frequency.value=f;b.Q.value=Q;q.gain.setValueAtTime(vol,t);q.gain.exponentialRampToValueAtTime(.0008,t+len);n.connect(b).connect(q).connect(ac.destination);n.start(t,Math.random());n.stop(t+len+.02)};
+  // rumore continuo che segue la velocità: boccia sul legno, biglia sulla tavola
+  function rotolio(f,Q=.8){let n,b,q;return(vol,k=1)=>{if(!ac)return;if(!n){n=ac.createBufferSource();b=ac.createBiquadFilter();q=ac.createGain();n.buffer=rumore();n.loop=true;b.type="bandpass";b.Q.value=Q;q.gain.value=0;n.connect(b).connect(q).connect(ac.destination);n.start()}b.frequency.setTargetAtTime(f*k,ac.currentTime,.05);q.gain.setTargetAtTime(+opt.snd?vol:0,ac.currentTime,.05)}}
+  const festa=()=>[523,659,784,1047].forEach((f,i)=>tono(f,f,.26,.16,"triangle",i*.11));
+  const amico=p=>POLSO&&POLSO.amico(p.id)||{img:"",col:TINTE[p.c]};
+  const etichetta=p=>{const l=document.createElement("li"),a=amico(p);l.className="pl";l.style.setProperty("--c",a.col);if(a.img){const i=document.createElement("img");i.src=a.img;i.alt="";l.append(i)}l.append(p.nome);return l};
+  function ui(){const play=st!=="sala"||attesa>0;$("#sala").hidden=play;$("#hud").hidden=!play;const c=$("#chi");c.textContent="";presenti().forEach(p=>c.append(etichetta(p)));c.hidden=!presenti().length;document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(opt[s.dataset.k])===b.dataset.v)));$("#esito").hidden=!esito;if(esito){testo($("#esito b"),esito.t);testo($("#esito p"),esito.s||"")}testo($("#vai"),esito?"Ancora una":presenti().length?"Gioca":"Prova col mouse");testo($("#pausa"),st==="pausa"?"Riprendi":"Pausa");invia()}
+  function invia(){for(const p of presenti()){const o={st,c:amico(p).col,n:p.nome,e:esito?esito.t+(esito.s?". "+esito.s:""):"",opz:opz.map(x=>[x.k,x.n,(x.v.find(v=>String(v[0])===String(opt[x.k]))||x.v[0])[1]]),...(st!=="sala"?g.stato(p):{})},x=JSON.stringify(o);if(ult.get(p.id)!==x){ult.set(p.id,x);out(p.id,{s:o})}}}
+  const gira=k=>{const x=opz.find(o=>o.k===k);if(!x)return;opt[k]=x.v[(x.v.findIndex(v=>String(v[0])===String(opt[k]))+1)%x.v.length][0];salva();ui()};
+  function via(){if(st!=="sala"||attesa>0)return;audio();esito=null;const L=presenti();st="gioco";g.via(L.length?L.map(p=>({id:p.id,nome:p.nome,c:p.c,col:amico(p).col})):[{id:"tu",nome:"Tu",c:0,col:TINTE[0]}]);ui()}
+  function arriva(id,m){let p=P.get(id);if(m.e==="entra"){if(!p){const u=new Set([...P.values()].map(p=>p.c));p={id,c:[0,1,2,3].find(i=>!u.has(i))??0};P.set(id,p)}p.on=true;p.nome=(m.n||"Ospite").slice(0,12);ult.delete(id);ui();return}if(!p)return;if(m.e==="esce"){p.on=false;if(st==="gioco"){g.esce&&g.esce(id);ferma(p.nome+" è uscito")}ui();return}
+    if(m.vai){st==="pausa"?riprendi():via()}else if(m.pausa){if(st==="gioco")ferma()}else if(m.menu)sala();else if(m.gira){if(st==="sala")gira(m.gira)}else if(st==="gioco"||st==="sala")g.dato(id,m)}
+  function ferma(t="Pausa"){st="pausa";msg={t,s:"",l:1e9};ui()}function riprendi(){st="gioco";msg=null;ui()}function sala(){st="sala";attesa=0;msg=null;g.sala&&g.sala();ui()}
+  function finisci(t,s,resto=3.4){st="sala";esito={t,s};attesa=resto;msg={t,s:s||"",l:resto};festa();if(POLSO)POLSO.risultato(g.n+": "+t+(s?". "+s:""));ui()}
+  for(const x of opz){const f=document.createElement("fieldset"),l=document.createElement("legend"),s=document.createElement("div");l.textContent=x.n;s.className="seg";s.dataset.k=x.k;for(const[v,t]of x.v){const b=document.createElement("button");b.dataset.v=v;b.textContent=t;b.onclick=()=>{opt[x.k]=v;salva();audio();ui()};s.append(b)}f.append(l,s);$("#opz").append(f)}
+  $("#vai").onclick=via;$("#pausa").onclick=()=>st==="pausa"?riprendi():st==="gioco"&&ferma();$("#esci").onclick=sala;addEventListener("keydown",e=>{if(e.key==="p"||e.key==="Escape")st==="gioco"?ferma():st==="pausa"&&riprendi()});addEventListener("pointerdown",audio);
+  ws=POLSO?Stanza({su:arriva,pronta:()=>{},errore:()=>{}}):null;audio();
+  let prima=0,sT=0;const ritmo=Ritmo(clamp(opt.q,1,4)),dens=()=>Math.min(devicePixelRatio||1,1920/innerWidth)*[.55,.7,.85,1,1.25][ritmo.liv];
+  function giro(now){requestAnimationFrame(giro);const gap=now-prima;if(gap<4)return;prima=now;const dt=Math.min(.05,gap/1000);if(msg&&(msg.l-=dt)<=0)msg=null;if(attesa>0&&(attesa-=dt)<=0){g.sala&&g.sala();ui()}g.giro(st==="pausa"?0:dt);const q=$("#msg");q.style.opacity=msg?1:0;if(msg){testo(q.firstChild,msg.t);testo(q.lastChild,msg.s||"")}sT+=dt;if(sT>.1){sT=0;invia()}if(gap<400&&ritmo.passo(gap,st!=="gioco")){opt.q=ritmo.liv;salva();g.misura(innerWidth,innerHeight,dens())}}
+  addEventListener("resize",()=>g.misura(innerWidth,innerHeight,dens()));
+  return{P,opt,out,tono,fruscio,rotolio,festa,finisci,via,ferma,ui,invia,etichetta,amico,presenti,ritmo,salva,get st(){return st},di(t,s="",l=1.6){msg={t,s,l}},get tu(){return!presenti().length},parti(){$("#car").remove();g.misura(innerWidth,innerHeight,dens());ui();requestAnimationFrame(giro)}}}
+
+// ---- labirinto: biglie d'acciaio su tavola inclinata. x verso destra, y verso il basso, in unità di tavola
+const PUNTI=[5,3,2,1];
+function partita(T,G){return{T,t:0,ev:[],fine:0,arrivati:0,G:G.map((g,i)=>({...g,...posto(T.partenza,i),vx:0,vy:0,ix:0,iy:0,h:0,giu:0,tappa:-1,arrivo:0,cadute:0,rx:0,ry:0}))}}
+const posto=([x,y],i)=>({x:x+[0,.34,-.34,0][i]*(i?1:0),y:y+[0,.2,.2,-.36][i]});
+function passoL(S,dt,D){S.t+=dt;const{RB,RH,SP,W,H}=D,T=S.T;
+  for(const b of S.G){if(b.arrivo){b.vx*=1-dt*6;b.vy*=1-dt*6;b.x+=(T.arrivo[0]-b.x)*dt*4;b.y+=(T.arrivo[1]-b.y)*dt*4;continue}
+    if(b.giu>0){b.giu-=dt;b.h-=dt*2.4;b.x+=(b.bx-b.x)*dt*9;b.y+=(b.by-b.y)*dt*9;if(b.giu<=0){Object.assign(b,b.tappa<0?posto(T.partenza,S.G.indexOf(b)):{x:T.tappe[b.tappa][0],y:T.tappe[b.tappa][1]},{vx:0,vy:0,h:0,giu:0});S.ev.push(["torna",b.id])}continue}
+    b.vx+=b.ix*9.5*dt;b.vy+=b.iy*9.5*dt;const at=Math.exp(-dt*.75);b.vx*=at;b.vy*=at;const v=Math.hypot(b.vx,b.vy);if(v>7){b.vx*=7/v;b.vy*=7/v}b.x+=b.vx*dt;b.y+=b.vy*dt;b.rx+=b.vy/RB*dt;b.ry+=b.vx/RB*dt;
+    const batte=(nx,ny,q)=>{b.x+=nx*q;b.y+=ny*q;const u=b.vx*nx+b.vy*ny;if(u<0){b.vx-=nx*u*1.32;b.vy-=ny*u*1.32;if(u<-.7)S.ev.push(["muro",-u,b.id])}};
+    if(b.x<-W/2+RB)batte(1,0,-W/2+RB-b.x);if(b.x>W/2-RB)batte(-1,0,b.x-W/2+RB);if(b.y<-H/2+RB)batte(0,1,-H/2+RB-b.y);if(b.y>H/2-RB)batte(0,-1,b.y-H/2+RB);
+    for(const[x1,y1,x2,y2]of T.muri){const qx=clamp(b.x,Math.min(x1,x2)-SP,Math.max(x1,x2)+SP),qy=clamp(b.y,Math.min(y1,y2)-SP,Math.max(y1,y2)+SP),dx=b.x-qx,dy=b.y-qy,l=Math.hypot(dx,dy);if(l<RB&&l>1e-5)batte(dx/l,dy/l,RB-l)}
+    for(const[x,y]of T.buchi){const dx=x-b.x,dy=y-b.y,l=Math.hypot(dx,dy);if(l<RH){const k=(1-l/RH)*26*dt/(l||1);b.vx+=dx*k;b.vy+=dy*k;if(l<RH*.62){b.giu=.85;b.bx=x;b.by=y;b.cadute++;S.ev.push(["buco",b.id]);break}}}
+    T.tappe.forEach(([x,y],i)=>{if(i>b.tappa&&Math.hypot(x-b.x,y-b.y)<.62){b.tappa=i;S.ev.push(["tappa",b.id])}});
+    if(Math.hypot(T.arrivo[0]-b.x,T.arrivo[1]-b.y)<.42){b.arrivo=S.t;b.posto=S.arrivati++;S.ev.push(["arrivo",b.id])}}
+  for(let i=0;i<S.G.length;i++)for(let j=i+1;j<S.G.length;j++){const a=S.G[i],b=S.G[j];if(a.giu>0||b.giu>0||a.arrivo||b.arrivo)continue;const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy);if(l>=RB*2||l<1e-5)continue;const nx=dx/l,ny=dy/l,q=(RB*2-l)/2;a.x-=nx*q;a.y-=ny*q;b.x+=nx*q;b.y+=ny*q;const u=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(u<0){a.vx+=nx*u*.95;a.vy+=ny*u*.95;b.vx-=nx*u*.95;b.vy-=ny*u*.95;if(u<-.5)S.ev.push(["biglie",-u])}}
+  if(S.arrivati){if(S.arrivati===S.G.length)S.fine+=dt*9;else if(S.G.length>1)S.fine+=dt}return S.fine>(S.arrivati===S.G.length?9:20)}
+if(typeof module!=="undefined")module.exports={partita,passoL,PUNTI};
+
+// ---- labirinto: la tavola di legno che si inclina, le biglie, i turni
+(async()=>{
+const T=THREE,cv=$("#cv"),D=await fetch("dati/livelli.json").then(r=>r.json()),{W,H,RB,SP}=D,R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:"high-performance"});R.outputEncoding=T.sRGBEncoding;
+const sc=new T.Scene,cam=new T.PerspectiveCamera(30,1,1,90),tex=u=>new Promise((r,x)=>new T.TextureLoader().load("dati/"+u,t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;r(t)},undefined,x));
+const[le,bn,...tv]=await Promise.all([tex("legno.webp"),tex("banco.webp"),...D.L.map((_,i)=>tex(`tavola${i}.webp`))]);le.wrapS=le.wrapT=T.RepeatWrapping;
+sc.add(new T.HemisphereLight("#e9f1ff","#70533b",.62));const su=new T.DirectionalLight("#ffe9c8",.95);su.position.set(-5,9,4.5);sc.add(su);
+const banco=new T.Mesh(new T.PlaneGeometry(46,25.9),new T.MeshBasicMaterial({map:bn}));banco.rotation.x=-Math.PI/2;banco.position.y=-3.4;sc.add(banco);
+// ombra della cassetta sul banco
+{const c=document.createElement("canvas");c.width=256;c.height=160;const g=c.getContext("2d");g.filter="blur(14px)";g.fillStyle="rgba(10,5,2,.75)";g.fillRect(34,34,188,92);const m=new T.Mesh(new T.PlaneGeometry(25,16.5),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(.9,-3.38,.7);sc.add(m)}
+const tav=new T.Group;sc.add(tav);const fondo=new T.Mesh(new T.PlaneGeometry(W,H),new T.MeshBasicMaterial({map:tv[0]}));fondo.rotation.x=-Math.PI/2;tav.add(fondo);
+// ogni pezzo di legno ha le vene nel suo verso
+function asse(w,h,d,m){const g=new T.BoxGeometry(w,h,d),p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,l=w>=d,o=Math.random();for(let i=0;i<p.count;i++){const a=l?p.getX(i):p.getZ(i),b=Math.abs(n.getY(i))>.5?l?p.getZ(i):p.getX(i):p.getY(i);u.setXY(i,a/5+o,b/3+o*.7)}return new T.Mesh(g,m)}
+const ml=new T.MeshStandardMaterial({map:le,roughness:.55}),mc=new T.MeshStandardMaterial({map:le,roughness:.5,color:"#c98f66"});for(const s of[-1,1]){const a=asse(W+1.1,1.5,.55,mc);a.position.set(0,.02,s*(H/2+.275));tav.add(a);const b=asse(.55,1.5,H,mc);b.position.set(s*(W/2+.275),.02,0);tav.add(b)}
+{const ot=new T.MeshStandardMaterial({color:new T.Color("#d1a648").convertSRGBToLinear(),roughness:.3,metalness:.6});for(const x of[-1,1])for(const z of[-1,1]){const v=new T.Mesh(new T.CylinderGeometry(.13,.13,.05,20),ot);v.position.set(x*(W/2+.275),.78,z*(H/2+.275));tav.add(v);const t=new T.Mesh(new T.BoxGeometry(.2,.02,.03),new T.MeshBasicMaterial({color:"#3b2a10"}));t.position.set(v.position.x,.81,v.position.z);t.rotation.y=x*z*.6;tav.add(t)}}
+let muri=new T.Group;tav.add(muri);
+const pm=new T.PMREMGenerator(R),es=new T.Scene;es.background=new T.Color("#3a3028");{const f=new T.Mesh(new T.PlaneGeometry(6,4),new T.MeshBasicMaterial({color:new T.Color(5,4.8,4.4),side:T.DoubleSide}));f.position.set(-4,5,-2);f.lookAt(0,0,0);es.add(f);const p=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshBasicMaterial({color:"#b98552",side:T.DoubleSide}));p.rotation.x=Math.PI/2;p.position.y=-2;es.add(p)}const env=pm.fromScene(es,.015).texture;
+const ct=document.createElement("canvas");ct.width=ct.height=64;{const g=ct.getContext("2d"),r=g.createRadialGradient(32,32,3,32,32,32);r.addColorStop(0,"rgba(25,10,0,.75)");r.addColorStop(.6,"rgba(25,10,0,.32)");r.addColorStop(1,"rgba(25,10,0,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}const omt=new T.CanvasTexture(ct);
+// biglia: acciaio con due fasce del colore di chi la guida
+const BI=new Map;function biglia(b){const g=document.createElement("canvas");g.width=256;g.height=128;const q=g.getContext("2d");q.fillStyle="#e8ecee";q.fillRect(0,0,256,128);q.fillStyle=b.col;q.fillRect(0,44,256,40);q.fillStyle="#fff";q.fillRect(0,40,256,4);q.fillRect(0,84,256,4);const tx=new T.CanvasTexture(g);tx.encoding=T.sRGBEncoding;const m=new T.Mesh(new T.SphereGeometry(RB,36,24),new T.MeshStandardMaterial({map:tx,roughness:.16,metalness:.35,envMap:env,envMapIntensity:1})),o=new T.Mesh(new T.PlaneGeometry(RB*3.2,RB*3.2),new T.MeshBasicMaterial({map:omt,transparent:true,depthWrite:false}));o.rotation.x=-Math.PI/2;tav.add(m,o);BI.set(b.id,{m,o})}
+const rit=[new T.Plane(new T.Vector3(0,1,0),0)];
+function monta(i){const l=D.L[i];fondo.material.map=tv[i];fondo.material.needsUpdate=true;tav.remove(muri);muri.traverse(o=>o.geometry&&o.geometry.dispose());muri=new T.Group;l.muri.forEach(([a,b,c,d],i)=>{const h=.62-(i%7)*.002-(b===d?0:.016),m=asse(Math.abs(c-a)+SP*2,h,Math.abs(d-b)+SP*2,ml);m.position.set((a+c)/2,h/2,(b+d)/2);muri.add(m)});tav.add(muri)}
+let S=null,giocano=[],n=0,fase="sala",fT=0,inc=[0,0],t=0;monta(0);
+const B=Base({k:"labirinto",n:"Labirinto",opz:[{k:"tavole",n:"Partita",v:[[1,"Una tavola"],[3,"3 tavole"],[5,"Tutte e 5"]]},{k:"mano",n:"Inclinazione",v:[[.7,"Dolce"],[1,"Normale"],[1.4,"Vivace"]]}],def:{tavole:3,mano:.7},
+  via(g){giocano=g.map(p=>({...p,tot:0,tempo:0,cad:0}));n=0;inizia()},sala(){fase="sala";pulisci();S=null;inc=[0,0];monta(0)},
+  stato(p){const g=S&&S.G.find(b=>b.id===p.id);return{gioca:fase==="corre"&&!!g&&!g.arrivo,arr:g&&g.arrivo?g.posto+1:0,tav:n+1,c2:g?g.tot:0}},
+  dato(id,m){if(!S||!Array.isArray(m.i))return;const b=S.G.find(b=>b.id===id);if(!b)return;b.tx=clamp(+m.i[0]||0,-1,1);b.ty=clamp(+m.i[1]||0,-1,1)},
+  misura(w,h,d){R.setPixelRatio(d);R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();const di=Math.max((H/2+1.35)/Math.tan(Math.PI/12),(W/2+2.4)/Math.tan(Math.PI/12)/cam.aspect);cam.position.set(0,di*.985,di*.17);cam.lookAt(0,-.1,.12)},giro});
+const ordine=()=>{const k=+B.opt.tavole;return k===1?[0]:k===3?[0,1,2]:[0,1,2,3,4]};
+function pulisci(){for(const b of BI.values()){tav.remove(b.m,b.o);b.m.material.map.dispose();b.m.geometry.dispose()}BI.clear()}
+function inizia(){pulisci();const i=ordine()[n];monta(i);S=partita(D.L[i],giocano);S.G.forEach(biglia);fase="pronti";fT=0;B.di("Tavola "+(n+1),"Tieni il telefono piatto",1.5);lista();B.invia()}
+$("#hg").innerHTML='<ul id="gare"></ul><div id="tav"></div>';
+function lista(){const u=$("#gare");u.textContent="";for(const g of giocano){const l=B.etichetta({...g}),b=document.createElement("b");l.style.setProperty("--c",g.col);b.textContent=giocano.length>1?g.tot:"";l.append(b);u.append(l)}}
+function chiudi(){fase="dopo";fT=0;for(const b of S.G){const g=giocano.find(g=>g.id===b.id);g.cad+=b.cadute;g.tempo+=b.arrivo||S.t;if(b.arrivo)g.tot+=PUNTI[b.posto]}lista();const C=[...S.G].filter(b=>b.arrivo).sort((a,b)=>a.posto-b.posto);B.di(giocano.length>1?"Primo "+C[0].nome:"Arrivo!",giocano.length>1?C.slice(1).map(b=>`${b.nome} ${b.arrivo.toFixed(1)} s`).join(", "):C[0].arrivo.toFixed(1).replace(".",",")+" secondi",2.6)}
+function fine(){fase="fine";if(giocano.length===1){const g=giocano[0];B.finisci(g.tempo.toFixed(1).replace(".",",")+" secondi",`${g.nome}, ${g.cad} ${g.cad===1?"caduta":"cadute"}`);return}const C=[...giocano].sort((a,b)=>b.tot-a.tot);B.finisci(C[0].tot===C[1].tot?"Parità":"Vince "+C[0].nome,C.map(g=>`${g.nome} ${g.tot}`).join(", "))}
+// mouse: la tavola si inclina verso il puntatore
+addEventListener("pointermove",e=>{if(B.tu&&S){const b=S.G[0];b.tx=clamp((e.clientX/innerWidth-.5)*2.6,-1,1);b.ty=clamp((e.clientY/innerHeight-.5)*2.6,-1,1)}});
+const KT={ArrowLeft:["tx",-1],ArrowRight:["tx",1],ArrowUp:["ty",-1],ArrowDown:["ty",1]};for(const[ev,k]of[["keydown",1],["keyup",0]])addEventListener(ev,e=>{const a=KT[e.key];if(a&&B.tu&&S){S.G[0][a[0]]=a[1]*k;e.preventDefault()}});
+const rot=B.rotolio(420,1.1),Q=new T.Quaternion,ax=new T.Vector3;
+function giro(dt){t+=dt;fT+=dt;if(fase==="pronti"&&fT>1.6&&B.st==="gioco"){fase="corre";B.di("Via!","",.7);B.tono(660,880,.18,.16,"triangle");B.invia()}
+  let vm=0;if(S&&(fase==="corre"||fase==="dopo")&&dt){const N=Math.ceil(dt*240);let f=false;for(const b of S.G){const k=1-Math.exp(-dt*14);b.ix+=((b.tx||0)*+B.opt.mano*.8-b.ix)*k;b.iy+=((b.ty||0)*+B.opt.mano*.8-b.iy)*k}for(let i=0;i<N&&!f;i++)f=passoL(S,dt/N,D);
+    for(const[k,v,id]of S.ev){if(k==="muro"){const a=clamp(v*.05,.02,.22);B.tono(420+Math.random()*60,240,.06,a,"triangle");B.fruscio(1500,.03,a*.8);if(v>2)B.out(id,{v:12})}else if(k==="biglie")B.tono(2300,1900,.07,clamp(v*.05,.03,.16));else if(k==="buco"){B.tono(300,70,.4,.28);B.tono(120,60,.2,.3,"sine",.35);B.out(v,{v:[30,40,120]})}else if(k==="tappa"){B.tono(988,988,.12,.10,"triangle");B.out(v,{v:25})}else if(k==="arrivo"){B.festa();B.out(v,{v:[60,40,60]});const g=S.G.find(b=>b.id===v);if(S.G.length>1&&S.arrivati<S.G.length)B.di((S.arrivati===1?"Primo ":"Arriva ")+g.nome,S.arrivati===1?"20 secondi per gli altri":"",1.4);B.invia()}}S.ev.length=0;if(f&&fase==="corre")chiudi()}
+  if(fase==="dopo"&&fT>2.9&&B.st==="gioco"){n++;n<ordine().length?inizia():fine()}
+  let a=0,b=0,c=0;if(S)for(const g of S.G){if(g.giu<=0&&!g.arrivo){vm=Math.max(vm,Math.hypot(g.vx,g.vy));a+=g.ix;b+=g.iy;c++}}else{a=Math.sin(t*.5)*.4;b=Math.cos(t*.37)*.4;c=1}rot(B.st==="gioco"?clamp(vm*.022,0,.10):0,.7+vm*.12);const k=1-Math.exp(-dt*7);inc[0]+=((c?a/c:0)-inc[0])*k;inc[1]+=((c?b/c:0)-inc[1])*k;tav.rotation.set(inc[1]*.10,0,-inc[0]*.10);
+  if(S)for(const g of S.G){const q=BI.get(g.id),s=g.giu>0?clamp(1+g.h*.28,.55,1):1;q.m.position.set(g.x,g.giu>0?Math.max(.02,RB+g.h*.1):RB,g.y);q.m.scale.setScalar(s);const v=g.giu>0?clamp(g.giu/.85,0,1):1;q.m.material.color.setScalar(g.giu>0?.1+.9*v*v:1);q.m.material.envMapIntensity=v*v;q.m.visible=g.giu<=0||g.giu>.12;ax.set(g.vy,0,-g.vx);const l=ax.length();if(l>.01&&g.giu<=0&&!g.arrivo)q.m.quaternion.premultiply(Q.setFromAxisAngle(ax.divideScalar(l),l/RB*dt));q.o.visible=g.giu<=0;q.o.position.set(g.x+.12,.012,g.y+.12)}
+  testo($("#tav"),S?`Tavola ${Math.min(n+1,ordine().length)} di ${ordine().length}, ${Math.floor(S.t)} s`:"");R.render(sc,cam)}
+B.parti();window.__g={B,D,R,get S(){return S},get fase(){return fase},get n(){return n},get G(){return giocano}};
+})().catch(e=>{console.error(e);testo($("#car"),"Non riesco a caricare il gioco. Torna ai giochi e riprova.")});
+
+</script></body></html>
