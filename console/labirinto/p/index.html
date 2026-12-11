@@ -45,7 +45,7 @@ function Puntatore({su,colpi,cambia}){
   // passando da una schermata all'altra si tiene il centro scelto prima, così la freccia non salta
   function avvio(){const z=casa()?.zero;if(z){fw=z.fw;y0=z.y0;x0=z.x0;vx=0}else{centra();if(senza()&&Math.abs(x0)<.6)x0=0}}
   function centra(){if(!up)return;fw=Math.abs(up[1])<.8?[0,1,0]:[0,0,-1];vx=0;x0=Math.asin(Math.max(-1,Math.min(1,-up[0])));y0=alza();const c=casa();if(c)c.zero={fw,y0,x0}}
-  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},get senza(){return senza()},get incl(){return incl},set forza(v){if(forza!==v){forza=v;inizio=true}},centra,set sens(v){sens=v},get conv(){return conv},
+  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},get senza(){return senza()},get incl(){return incl},set forza(v){if(forza!==v){forza=v;inizio=true}},centra,dritto(){vx=0},set sens(v){sens=v},get conv(){return conv},
     async accendi(){if(acceso)return true;if(!this.possibile())return false;try{if(!window.parent?.polso?.sensori&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=="granted")return false}catch{return false}
       const W=dove(),dentro=W!==globalThis;W.addEventListener("devicemotion",moto);if(dentro)addEventListener("pagehide",()=>W.removeEventListener("devicemotion",moto));acceso=true;for(let i=0;i<(dentro?50:25)&&!visto;i++)await new Promise(r=>setTimeout(r,80));if(!visto){W.removeEventListener("devicemotion",moto);acceso=false}return acceso}}}
 if(typeof module!=="undefined")module.exports=Puntatore;
@@ -57,10 +57,10 @@ function BaseTel(g){let s=null,tocco=!POLSO||!POLSO.sensori||mem("polso-com")===
   const G=Puntatore({cambia:()=>mostra(),su:(...a)=>{if(!tocco&&s&&!document.hidden)g.moto(...a)}});
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.v)vibra(m.v);if(m.s){s=m.s;mostra()}};
   function mostra(){if(!s)return;const gi=s.st!=="sala";$("#sala").hidden=gi;$("#gioco").hidden=!gi;$("#velo").hidden=s.st!=="pausa";document.documentElement.style.setProperty("--c",s.c);$("#es").hidden=!s.e;testo($("#es"),s.e);const D=$("#opz"),k=JSON.stringify(s.opz)+tocco+G.senza;if(D.dataset.k!==k){D.dataset.k=k;D.textContent="";for(const[q,a,b]of[...s.opz,["","Comandi",tocco?"Dito":G.senza?"Inclinazione":"Movimento"]]){const t=document.createElement("button"),m=document.createElement("small");m.textContent=a;t.append(m,b);t.onclick=q?()=>manda({gira:q}):cambia;D.append(t)}}g.mostra(s,tocco)}
-  async function cambia(){if(tocco){const ok=await G.accendi();if(!ok){avvisa("Il telefono non dà i sensori di movimento. Torna ai giochi e controlla i comandi.");return}tocco=false}else tocco=true;mem("polso-com",tocco?"tocco":"mov");mostra()}
+  async function cambia(){if(tocco){const ok=await G.accendi();if(!ok){avvisa("Il telefono non dà i sensori di movimento. Torna ai giochi e controlla i comandi.");return}tocco=false;G.forza=false;G.centra()}else if(!G.senza){G.forza=true;G.centra()}else tocco=true;mem("polso-com",tocco?"tocco":G.senza&&!G.incl?"incl":"mov");mostra()}
   let h;const avvisa=t=>{testo($("#giu"),t);$("#giu").hidden=false;clearTimeout(h);h=setTimeout(()=>$("#giu").hidden=true,3200)};
   $("#vai").onclick=()=>manda({vai:1});$("#rip").onclick=()=>manda({vai:1});$("#menu").onclick=()=>manda({menu:1});$("#pausa").onclick=()=>manda({pausa:1});for(const n of["gesturestart","contextmenu","dblclick"])document.addEventListener(n,e=>e.preventDefault());
-  if(!tocco)G.accendi().then(ok=>{if(!ok){tocco=true;mostra()}});return{manda,G,avvisa,get s(){return s},get tocco(){return tocco}}}
+  G.forza=mem("polso-com")==="incl";if(!tocco)G.accendi().then(ok=>{if(!ok){tocco=true;mostra()}});return{manda,G,avvisa,get s(){return s},get tocco(){return tocco}}}
 
 // ---- comandi del labirinto: il telefono è un vassoio. Conta solo la gravità, quindi non scivola mai
 let z=null,up=null,uT=0,ux=9,uy=9,dito=false;

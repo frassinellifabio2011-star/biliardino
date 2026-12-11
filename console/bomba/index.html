@@ -1,0 +1,139 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Passa la bomba</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap"><style>:root{--tema:#b8452a;--fondo:#3a1f3d}:root{--ink:#2b363c;--mut:#5d6a71;--f:"M PLUS Rounded 1c","Trebuchet MS",sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}[hidden]{display:none!important}
+body{background:var(--fondo);color:var(--ink);font:700 clamp(14px,min(1.3vw,2.2vh),26px)/1.3 var(--f);-webkit-user-select:none;user-select:none}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;min-height:2.7em;border:0;border-radius:2em;background:#fff;box-shadow:0 0 0 .18em #c2ccd1;padding:.3em 1em;cursor:pointer}button:focus-visible{outline:4px solid #0f86a8;outline-offset:3px}button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 .18em var(--ink)}
+#sala{position:fixed;right:2.4vw;top:50%;transform:translateY(-50%);max-height:95vh;width:min(36vw,620px);min-width:330px;background:#f8fafa;border-radius:1.6em;padding:1.2em 1.4em 1.4em;display:flex;flex-direction:column;gap:.8em;overflow:auto;scrollbar-width:thin;box-shadow:0 1.2em 3em rgba(0,0,0,.35)}#sala h1{margin:0;font-size:2.3em;line-height:1.05;font-weight:800;color:var(--tema)}#sala p{margin:0;font-weight:500;color:var(--mut)}
+#vai{font-size:1.5em;font-weight:800;background:var(--tema);color:#fff;box-shadow:none;min-height:2.4em}fieldset{border:0;margin:0;padding:0}legend{padding:0 0 .35em}.seg{display:flex;gap:.6em;flex-wrap:wrap;padding:.18em}.seg button{flex:1}
+#chi{display:flex;flex-wrap:wrap;gap:.6em;margin:0;padding:.2em;list-style:none}#chi li,.pl{display:flex;align-items:center;gap:.4em;background:#fff;border-radius:2em;padding:.1em .9em .1em .2em;box-shadow:0 0 0 .2em var(--c)}#chi img,.pl img{width:2.2em;height:2.2em;transform:scale(1.35)}#esito{background:#fff;border-radius:1em;padding:.7em .9em}#esito b{font-size:1.5em;font-weight:800;line-height:1.1;display:block}
+.fondale{position:fixed;max-width:none;will-change:transform}button:disabled{opacity:.55;cursor:default}#hud{position:fixed;inset:0;pointer-events:none}#msg{position:absolute;left:50%;top:36vh;transform:translateX(-50%);background:#f8fafa;border-radius:1em;padding:.4em 1.5em .5em;text-align:center;transition:opacity .2s;box-shadow:0 1em 3em rgba(0,0,0,.35);max-width:80vw}#msg b{display:block;font-size:clamp(34px,4.6vw,90px);line-height:1.1;font-weight:800;color:var(--tema)}#msg span{font-size:1.3em}#msg span:empty{display:none}
+#bt{position:absolute;right:1.6vw;bottom:2.2vh;display:flex;gap:.7em;pointer-events:auto}#bt button{background:rgba(24,34,40,.9);color:#fff;box-shadow:none}#car{position:fixed;inset:0;display:grid;place-content:center;background:var(--fondo);color:#fff;font-size:1.8em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#prova{position:absolute;left:50%;top:3vh;transform:translateX(-50%);background:#f8fafa;border-radius:1em;padding:.35em 1.4em .5em;text-align:center;opacity:0;transition:opacity .12s;width:max-content;max-width:70vw;box-shadow:0 .8em 2em rgba(0,0,0,.35)}#prova b{display:block;font-size:2.3em;font-weight:800;line-height:1.15;color:var(--tema)}#prova span{font-size:1.15em}#msg{top:17vh}
+</style></head><body><canvas id="cv" aria-label="Passa la bomba"></canvas><div id="hud" hidden><div id="hg"><div id="prova"><b></b><span></span></div></div><div id="msg" role="status"><b></b><span></span></div><div id="bt"><button id="pausa">Pausa</button><button id="esci">Esci</button></div></div><main id="sala" hidden><h1>Passa la bomba</h1><div id="esito" hidden><b></b><p></p></div><p>La bomba ticchetta nel tuo telefono. Supera la prova e passa a un altro, prima che scoppi.</p><ul id="chi"></ul><button id="vai">Gioca</button><div id="opz" style="display:grid;gap:.8em"></div></main><div id="car">Un momento</div>
+<script src="../../lib/rete.js?3e452e17"></script>
+<script>
+"use strict";
+// ---- nitidezza della TV: scende solo se fatica a lungo, risale da sola nei momenti fermi ------------------
+// una finestra sono 90 fotogrammi (un secondo e mezzo). Un singhiozzo non conta; tre finestre lente di fila sì.
+// se un livello non regge lo si riprova più tardi, ogni volta aspettando il doppio
+function Ritmo(liv,max=4){let n=0,som=0,lenti=0,male=0,bene=0,meta=false;const no=Array(max+2).fill(0);let noM=0;
+  return{get liv(){return liv},get meta(){return meta},
+    // gap: millisecondi fra due fotogrammi; fermo: palla non in gioco. Vero se è cambiato qualcosa
+    passo(gap,fermo){n++;som+=gap;if(gap>(meta?42:21.5))lenti++;
+      if(n>=90){const media=som/n,q=lenti/n;n=som=lenti=0;if(q>.3||media>(meta?40:21)){male++;bene=0}else{male=Math.max(0,male-1);bene++}
+        if(male>=(media>30&&!meta?2:3)){male=bene=0;if(liv>0){no[liv]++;liv--;return true}if(!meta){meta=true;noM++;return true}return false}}
+      if(!fermo)return false;
+      if(meta){if(bene>=20*2**Math.min(noM-1,3)){meta=false;bene=0;return true}}
+      else if(liv<max&&bene>=8*2**Math.min(no[liv+1],4)){liv++;bene=0;return true}
+      return false}}}
+
+// ---- base comune ai giochi della console: stanza, giocatori, menu, pausa, suoni
+const $=q=>document.querySelector(q),testo=(q,t)=>{if(q.textContent!==t)q.textContent=t},clamp=(v,a,b)=>v<a?a:v>b?b:v,TINTE=["#1c93cf","#e0567f","#3fa34d","#e08a17"];
+// g: {k, opz:[{k,n,v:[[valore,scritta]]}], def, via(giocatori), dato(id,m), stato(p,g), giro(dt), sala()}
+function Base(g){
+  const P=new Map,opt={snd:1,q:3,...g.def},ult=new Map;try{Object.assign(opt,JSON.parse(localStorage.getItem(g.k+"-opzioni")))}catch{}const salva=()=>{try{localStorage.setItem(g.k+"-opzioni",JSON.stringify(opt))}catch{}};
+  const opz=[...g.opz,{k:"snd",n:"Suoni",v:[[1,"Accesi"],[0,"Spenti"]]}];let st="sala",ws=null,msg=null,esito=null,attesa=0;
+  const presenti=()=>[...P.values()].filter(p=>p.on),out=(id,o)=>ws&&P.has(id)&&ws.send(id+"|"+JSON.stringify(o));
+  let ac,rum;const audio=()=>{if(!ac&&+opt.snd)try{ac=new(window.AudioContext||webkitAudioContext)}catch{}if(ac&&ac.state==="suspended")ac.resume().catch(()=>{})};
+  const tono=(f,f2,len,vol,tipo="sine",da=0)=>{if(!ac||!+opt.snd)return;const t=ac.currentTime+da,o=ac.createOscillator(),q=ac.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);q.gain.setValueAtTime(vol,t);q.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+len+.02)};
+  const rumore=()=>{if(!rum){rum=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=rum.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return rum};
+  const fruscio=(f,len,vol,da=0,Q=1.2)=>{if(!ac||!+opt.snd)return;const t=ac.currentTime+da,n=ac.createBufferSource(),b=ac.createBiquadFilter(),q=ac.createGain();n.buffer=rumore();b.type="bandpass";b.frequency.value=f;b.Q.value=Q;q.gain.setValueAtTime(vol,t);q.gain.exponentialRampToValueAtTime(.0008,t+len);n.connect(b).connect(q).connect(ac.destination);n.start(t,Math.random());n.stop(t+len+.02)};
+  // rumore continuo che segue la velocità: boccia sul legno, biglia sulla tavola
+  function rotolio(f,Q=.8){let n,b,q;return(vol,k=1)=>{if(!ac)return;if(!n){n=ac.createBufferSource();b=ac.createBiquadFilter();q=ac.createGain();n.buffer=rumore();n.loop=true;b.type="bandpass";b.Q.value=Q;q.gain.value=0;n.connect(b).connect(q).connect(ac.destination);n.start()}b.frequency.setTargetAtTime(f*k,ac.currentTime,.05);q.gain.setTargetAtTime(+opt.snd?vol:0,ac.currentTime,.05)}}
+  const boato=(v=.6)=>{fruscio(90,1.6,v,0,.5);fruscio(420,.7,v*.6,0,.6);tono(110,28,1.1,v*.7)};const festa=()=>[523,659,784,1047].forEach((f,i)=>tono(f,f,.26,.16,"triangle",i*.11));
+  const amico=p=>POLSO&&POLSO.amico(p.id)||{img:"",col:TINTE[p.c]};
+  const etichetta=p=>{const l=document.createElement("li"),a=amico(p);l.className="pl";l.style.setProperty("--c",a.col);if(a.img){const i=document.createElement("img");i.src=a.img;i.alt="";l.append(i)}l.append(p.nome);return l};
+  function ui(){const play=st!=="sala"||attesa>0;$("#sala").hidden=play;$("#hud").hidden=!play;const c=$("#chi");c.textContent="";presenti().forEach(p=>c.append(etichetta(p)));c.hidden=!presenti().length;document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(opt[s.dataset.k])===b.dataset.v)));$("#esito").hidden=!esito;if(esito){testo($("#esito b"),esito.t);testo($("#esito p"),esito.s||"")}testo($("#vai"),esito?"Ancora una":presenti().length?"Gioca":g.tel?"Collega un telefono":"Prova col mouse");$("#vai").disabled=!!g.tel&&!presenti().length;testo($("#pausa"),st==="pausa"?"Riprendi":"Pausa");invia()}
+  function invia(){for(const p of presenti()){const o={st,c:amico(p).col,n:p.nome,e:esito?esito.t+(esito.s?". "+esito.s:""):"",opz:opz.map(x=>[x.k,x.n,(x.v.find(v=>String(v[0])===String(opt[x.k]))||x.v[0])[1]]),...(st!=="sala"?g.stato(p):{})},x=JSON.stringify(o);if(ult.get(p.id)!==x){ult.set(p.id,x);out(p.id,{s:o})}}}
+  const gira=k=>{const x=opz.find(o=>o.k===k);if(!x)return;opt[k]=x.v[(x.v.findIndex(v=>String(v[0])===String(opt[k]))+1)%x.v.length][0];salva();ui()};
+  function via(){if(st!=="sala"||attesa>0||g.tel&&!presenti().length)return;audio();esito=null;const L=presenti();st="gioco";g.via(L.length?L.map(p=>({id:p.id,nome:p.nome,c:p.c,col:amico(p).col})):[{id:"tu",nome:"Tu",c:0,col:TINTE[0]}]);ui()}
+  function arriva(id,m){let p=P.get(id);if(m.e==="entra"){if(!p){const u=new Set([...P.values()].map(p=>p.c));p={id,c:[0,1,2,3].find(i=>!u.has(i))??0};P.set(id,p)}p.on=true;p.nome=(m.n||"Ospite").slice(0,12);ult.delete(id);ui();return}if(!p)return;if(m.e==="esce"){p.on=false;if(st==="gioco"){g.esce&&g.esce(id);ferma(p.nome+" è uscito")}ui();return}
+    if(m.vai){st==="pausa"?riprendi():via()}else if(m.pausa){if(st==="gioco")ferma()}else if(m.menu)sala();else if(m.gira){if(st==="sala")gira(m.gira)}else if(st==="gioco"||st==="sala")g.dato(id,m)}
+  function ferma(t="Pausa"){st="pausa";msg={t,s:"",l:1e9};ui()}function riprendi(){st="gioco";msg=null;ui()}function sala(){st="sala";attesa=0;msg=null;g.sala&&g.sala();ui()}
+  function finisci(t,s,resto=3.4){st="sala";esito={t,s};attesa=resto;msg={t,s:s||"",l:resto};festa();if(POLSO)POLSO.risultato(g.n+": "+t+(s?". "+s:""));ui()}
+  for(const x of opz){const f=document.createElement("fieldset"),l=document.createElement("legend"),s=document.createElement("div");l.textContent=x.n;s.className="seg";s.dataset.k=x.k;for(const[v,t]of x.v){const b=document.createElement("button");b.dataset.v=v;b.textContent=t;b.onclick=()=>{opt[x.k]=v;salva();audio();ui()};s.append(b)}f.append(l,s);$("#opz").append(f)}
+  $("#vai").onclick=via;$("#pausa").onclick=()=>st==="pausa"?riprendi():st==="gioco"&&ferma();$("#esci").onclick=sala;addEventListener("keydown",e=>{if(e.key==="p"||e.key==="Escape")st==="gioco"?ferma():st==="pausa"&&riprendi()});addEventListener("pointerdown",audio);
+  ws=POLSO?Stanza({su:arriva,pronta:()=>{},errore:()=>{}}):null;audio();
+  let prima=0,sT=0;const ritmo=Ritmo(clamp(opt.q,1,4)),dens=()=>Math.min(devicePixelRatio||1,1920/innerWidth)*[.55,.7,.85,1,1.25][ritmo.liv];
+  function giro(now){requestAnimationFrame(giro);const gap=now-prima;if(gap<4)return;prima=now;const dt=Math.min(.05,gap/1000);if(msg&&(msg.l-=dt)<=0)msg=null;if(attesa>0&&(attesa-=dt)<=0){g.sala&&g.sala();ui()}g.giro(st==="pausa"?0:dt);const q=$("#msg");q.style.opacity=msg?1:0;if(msg){testo(q.firstChild,msg.t);testo(q.lastChild,msg.s||"")}sT+=dt;if(sT>.1){sT=0;invia()}if(gap<400&&ritmo.passo(gap,st!=="gioco")){opt.q=ritmo.liv;salva();g.misura(innerWidth,innerHeight,dens())}}
+  addEventListener("resize",()=>g.misura(innerWidth,innerHeight,dens()));
+  return{P,opt,out,tono,fruscio,boato,audio,rotolio,festa,finisci,via,ferma,ui,invia,etichetta,amico,presenti,ritmo,salva,get st(){return st},di(t,s="",l=1.6){msg={t,s,l}},get tu(){return!presenti().length},parti(){$("#car").remove();g.misura(innerWidth,innerHeight,dens());ui();requestAnimationFrame(giro)}}}
+
+// ---- quadro 1600x900 per i giochi disegnati: fondali come immagini, disegni sulla tela, la pagina conosce la scala in --u
+function Quadro(c,foto){let k=1,ox=0,oy=0,d=1,z=1,zx=800,zy=450;const x=c.getContext("2d"),F=foto.map(s=>{const i=new Image;i.src=s;i.alt="";i.className="fondale";document.body.insertBefore(i,c);return i});
+  const sistema=()=>F.forEach(i=>{i.style.transformOrigin="0 0";i.style.transform=`translate(${ox+(zx-zx*z)*k}px,${oy+(zy-zy*z)*k}px) scale(${z})`});
+  return{x,F,pronte:()=>Promise.all(F.map(i=>i.decode())),
+    misura(w,h,dens){d=dens;const a=Math.min(w/1600,h/900),b=Math.max(w/1600,h/900);k=Math.min(b,a*1.08);ox=(w-1600*k)/2;oy=(h-900*k)/2;c.width=Math.round(w*d);c.height=Math.round(h*d);const s=document.documentElement.style;s.setProperty("--u",k+"px");s.setProperty("--ox",ox+"px");s.setProperty("--oy",oy+"px");F.forEach(i=>{i.style.left=i.style.top=0;i.style.width=1600*k+"px";i.style.height=900*k+"px"});sistema()},
+    zoom(a,b,e){if(Math.abs(a-z)+Math.abs(b-zx)/900+Math.abs(e-zy)/900<.0004)return;z=a;zx=b;zy=e;sistema()},
+    inizio(){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k*z*d,0,0,k*z*d,(ox+(zx-zx*z)*k)*d,(oy+(zy-zy*z)*k)*d)},
+    da:e=>[(e.clientX-ox)/k,(e.clientY-oy)/k],get k(){return k}}}
+const foto=s=>{const i=new Image;i.src=s;return i},dentroImg=i=>i&&i.complete&&i.naturalWidth>0;
+// cartellino con il nome, uguale in tutti i giochi
+function targa(x,t,cx,cy,col,alt=30){x.font=`800 ${alt}px "M PLUS Rounded 1c","Trebuchet MS",sans-serif`;const w=x.measureText(t).width+alt*1.1,h=alt*1.5;x.fillStyle="#f8fafa";x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,h/2);x.fill();x.lineWidth=alt*.17;x.strokeStyle=col;x.stroke();x.fillStyle="#2b363c";x.textAlign="center";x.textBaseline="middle";x.fillText(t,cx,cy+alt*.06)}
+// il frutto di un giocatore; senza console, un tondo colorato
+function pupazzo(x,a,cx,cy,g,nero){const i=a.foto||(a.foto=a.img?foto(a.img):null);x.save();x.translate(cx,cy);if(nero)x.filter="brightness(.22)";if(dentroImg(i))x.drawImage(i,-g/2,-g/2,g,g);else{x.fillStyle=a.col;x.beginPath();x.arc(0,0,g*.33,0,7);x.fill()}x.restore()}
+
+// ---- le prove della bomba: tutte si controllano da sole, sul telefono
+const INSIEMI={animali:"gatto leone zebra volpe cavallo gufo delfino riccio topo mucca".split(" "),frutti:"mela pera banana uva kiwi ciliegia anguria limone fragola melone".split(" "),colori:"rosso blu verde giallo viola nero bianco marrone".split(" "),strumenti:"chitarra violino tromba tamburo flauto pianoforte arpa".split(" "),vestiti:"maglia calzino guanto sciarpa cappello gonna giacca".split(" "),veicoli:"treno moto camion nave aereo bici trattore".split(" "),mobili:"tavolo sedia armadio letto divano libreria comodino".split(" "),sport:"tennis calcio nuoto basket sci pallavolo judo".split(" ")};
+const CONTRARI="caldo freddo,alto basso,lento veloce,pieno vuoto,giorno notte,aperto chiuso,forte debole,dolce amaro,chiaro scuro,primo ultimo,vicino lontano,largo stretto,ricco povero,pulito sporco,sopra sotto,dentro fuori,amico nemico,vero falso,asciutto bagnato,pesante leggero".split(",").map(x=>x.split(" "));
+const VERI=[["Il ragno ha otto zampe",1],["Il pinguino vola",0],["Un triangolo ha quattro lati",0],["La balena è un mammifero",1],["Il Po è il fiume più lungo d'Italia",1],["Febbraio ha sempre 30 giorni",0],["Il polpo ha tre cuori",1],["La Luna è una stella",0],["Un'ora ha 60 minuti",1],["Il pomodoro è nato in America",1],["Gli struzzi volano",0],["Saturno ha gli anelli",1],["L'Italia confina con la Spagna",0],["Il ghiaccio galleggia sull'acqua",1],["I delfini respirano aria",1],["Una dozzina è 10",0],["Il Vesuvio è un vulcano",1],["Il Sole gira intorno alla Terra",0],["Roma è sul Tevere",1],["Le api fanno il miele",1],["Venezia è in Puglia",0],["I pipistrelli sono uccelli",0],["Un minuto ha 100 secondi",0],["Torino è in Piemonte",1],["Il diamante è fatto di carbonio",1],["Le lumache hanno sei zampe",0]];
+const TINTE_B=[["Rosso","#d8342b"],["Blu","#1c6fd0"],["Verde","#2c8a3c"],["Giallo","#e2ae10"],["Viola","#8a3fb0"],["Nero","#1d2226"]];
+const FACILI=["tocca","ordine","conto","intruso","contrario","colore","vero","memoria","filo","pari","grande"],MOSSE=["scuoti","capovolgi","fermo","piatto"];
+function sfida(mov,liv=0,scorsa="",r=Math.random){const U=n=>Math.floor(r()*n),P=L=>L[U(L.length)],mes=L=>{L=[...L];for(let i=L.length-1;i>0;i--){const j=U(i+1);[L[i],L[j]]=[L[j],L[i]]}return L},scelte=(g,altre)=>{const o=mes([g,...altre]);return{o,g:o.indexOf(g)}};
+  const T=(mov?[...FACILI,...MOSSE,...MOSSE]:FACILI).filter(x=>x!==scorsa),k=P(T);
+  if(k==="tocca"){const n=10+liv*2+U(5);return{k,t:`Tocca ${n} volte`,n}}
+  if(k==="ordine"){const n=4+Math.min(2,liv>>1),v=new Set;while(v.size<n)v.add(1+U(60));return{k,t:"Tocca dal più piccolo al più grande",v:mes([...v])}}
+  if(k==="conto"){const m=P(["+","-","×"]),a=m==="×"?2+U(8):6+U(20+liv*6),b=m==="×"?2+U(8):2+U(m==="-"?a-2:20),e=m==="+"?a+b:m==="-"?a-b:a*b,al=new Set;while(al.size<3){const x=e+(U(2)?1:-1)*(1+U(m==="×"?9:6));if(x!==e&&x>=0)al.add(x)}const s=scelte(String(e),[...al].map(String));return{k,t:`${a} ${m} ${b}`,...s}}
+  if(k==="intruso"){const N=mes(Object.keys(INSIEMI)),b=P(INSIEMI[N[1]]),s=scelte(b,mes(INSIEMI[N[0]].filter(x=>x!==b)).slice(0,3));return{k,t:"Chi è l'intruso?",...s}}
+  if(k==="contrario"){const L=mes(CONTRARI),c=U(2),s=scelte(L[0][1-c],L.slice(1,4).map(p=>p[U(2)]));return{k,t:"Il contrario di "+L[0][c],...s}}
+  if(k==="colore"){const L=mes(TINTE_B),s=scelte(L[0][0],L.slice(1,4).map(c=>c[0]));return{k,t:"Di che colore è scritto?",p:L[1][0],c:L[0][1],...s}}
+  if(k==="vero"){const[q,v]=P(VERI);return{k,t:q,o:["Vero","Falso"],g:v?0:1}}
+  if(k==="memoria"){const n=3+Math.min(2,liv>>1);return{k,t:"Ripeti la sequenza",s:Array.from({length:n},()=>U(4))}}
+  if(k==="filo"){const L=mes(TINTE_B).slice(0,4),g=U(4);return{k,t:"Taglia il filo "+L[g][0].toLowerCase(),f:L.map(c=>c[1]),g}}
+  if(k==="pari"){const p=U(2),a=[...new Set(Array.from({length:30},()=>10+U(80)))],ok=String(a.find(x=>x%2===p)??(p?11:12)),no=[];for(let x=10+U(40);no.length<3;x+=1+U(6))if(x%2!==p)no.push(String(x));return{k,t:p?"Trova il dispari":"Trova il pari",...scelte(ok,no)}}
+  if(k==="grande"){const v=new Set;while(v.size<4)v.add(100+U(899));const L=[...v],m=Math.max(...L);return{k,t:"Qual è il più grande?",...scelte(String(m),L.filter(x=>x!==m).map(String))}}
+  return{k,t:{scuoti:"Scuoti forte!",capovolgi:"Capovolgi il telefono, testa in giù",fermo:"Immobile per due secondi",piatto:"Mettilo piatto, schermo in su"}[k]}}
+const MICCE={corta:[11,20],normale:[16,32],lunga:[26,48]};
+const dura=(m,r=Math.random)=>{const[a,b]=MICCE[m]||MICCE.normale;return a+(b-a)*r()};
+// quanto manca al prossimo tic: verso la fine corre, ma con un po' di finta
+const tic=(q,r=Math.random)=>Math.max(.13,(1-.87*Math.pow(clamp(q,0,1),1.5))*(.85+.3*r()));
+if(typeof module!=="undefined")module.exports={sfida,dura,tic,INSIEMI,VERI,FACILI,MOSSE};
+
+(async()=>{const Q=Quadro($("#cv"),["dati/tavolo.webp"]),x=Q.x,BO=foto("dati/bomba.webp");let S=null,fase="sala",fT=0,t=0,fu=[],pos=[800,500],sc=0,bot=0;
+const B=Base({k:"bomba",n:"Passa la bomba",tel:true,def:{vite:3,miccia:"normale"},opz:[{k:"vite",n:"Vite",v:[[1,"Una"],[2,"Due"],[3,"Tre"]]},{k:"miccia",n:"Miccia",v:[["corta","Corta"],["normale","Normale"],["lunga","Lunga"]]}],
+  via(L){S={G:mescola(L).map(g=>({...g,vite:+B.opt.vite,fatte:0,mov:false,vivo:true})),chi:0,n:0,solo:L.length<2,tot:0};fu=[];nuova(Math.random()*S.G.length|0)},
+  sala(){fase="sala";S=null},esce(id){if(!S)return;const g=S.G.find(g=>g.id===id);if(g)g.via=true},
+  stato(p){if(!S)return{};const g=S.G.find(g=>g.id===p.id);if(!g)return{f:"guarda",t:"Entri alla prossima partita"};const io=S.G[S.chi]===g;if(!g.vivo)return{f:"fuori",t:"Sei fuori, fai il tifo"};if(fase==="scoppia")return{f:io?"bum":"salvo",t:io?"Scoppiata!":"Salvo"};if(fase==="vola")return{f:"aspetta",t:io?"Arriva!":"Passata a "+S.G[S.chi].nome,v:g.vite};return io?{f:"prova",n:S.n,q:S.q}:{f:"aspetta",t:"Ce l'ha "+S.G[S.chi].nome,v:g.vite}},
+  dato(id,m){const g=S&&S.G.find(g=>g.id===id);if(!g||B.st!=="gioco")return;if(m.se!=null)g.mov=!!m.se;if(Array.isArray(m.r)&&fase==="prova"&&S.G[S.chi]===g&&m.r[0]===S.n)m.r[1]?passa(g):sbaglia(g)},
+  giro:disegna,misura:(...a)=>Q.misura(...a)});
+const mescola=L=>{L=[...L];for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}return L},vivi=()=>S.G.filter(g=>g.vivo&&!g.via);
+// posti a tavola: chi gioca sta intorno, la bomba gli atterra davanti
+const POSTI={1:[[800,560,300]],2:[[330,610,310],[1270,610,310]],3:[[250,650,300],[800,540,220],[1350,650,300]],4:[[215,655,300],[560,545,220],[1040,545,220],[1385,655,300]]},posto=i=>POSTI[S.G.length][i],qui=i=>{const[a,b,g]=posto(i),c=S.G.length===1;return c?[800,560]:[a+(800-a)*(g>250?.5:.3),g>250?700:715]};
+function prossima(){S.n++;S.q=sfida(S.G[S.chi].mov,Math.min(5,Math.floor(S.tot/4)),S.q&&S.q.k);B.invia()}
+function nuova(i){S.chi=i;S.dura=S.solo?22:dura(B.opt.miccia);S.t=0;S.tic=.6;fase="vola";fT=0;S.da=[800,-200];S.vT=.8;B.di("Bomba a "+S.G[i].nome,"",1);B.tono(900,300,.6,.12);B.invia()}
+function passa(g){g.fatte++;S.tot++;B.tono(700,1250,.12,.16,"triangle");B.out(g.id,{v:25});if(S.solo){S.dura+=Math.max(.8,3.6-S.tot*.14);B.di("Passata! "+S.tot,"",.6);S.da=[...pos];fase="vola";fT=0;S.vT=.35;B.invia();return}const L=S.G.map((g,i)=>i).filter(i=>i!==S.chi&&S.G[i].vivo&&!S.G[i].via);if(!L.length){fine();return}S.da=qui(S.chi);S.chi=L[Math.random()*L.length|0];fase="vola";fT=0;S.vT=.5;B.fruscio(900,.4,.16);B.invia()}
+function sbaglia(g){B.tono(190,120,.3,.2,"square");B.out(g.id,{v:[60,40,60]});if(S.solo)S.t+=1.2;prossima()}
+function scoppia(){const g=S.G[S.chi];fase="scoppia";fT=0;g.vite--;sc=1;B.boato(.8);B.out(g.id,{v:[400,60,300]});const[a,b]=qui(S.chi);for(let i=0;i<110;i++){const u=Math.random()*7,v=120+Math.random()*760;fu.push({x:a,y:b,vx:Math.cos(u)*v,vy:Math.sin(u)*v*.8-160,l:1,d:.5+Math.random()*1.5,g:8+Math.random()*26,k:i%3})}if(g.vite<=0)g.vivo=false;B.di(S.solo?"Boom!":g.vivo?`${g.nome}: ${g.vite===1?"una vita":g.vite+" vite"}`:g.nome+" è fuori","",2);B.invia()}
+function fine(){const s=S;if(S.solo){const n=S.tot,k="bomba-record",r=Math.max(n,+(localStorage.getItem(k)||0));try{localStorage.setItem(k,r)}catch{}B.finisci(n===1?"Una prova":n+" prove",n>=r&&n?"È il tuo record":"Il record è "+r,3.4)}else{const w=vivi()[0]||S.G[0];B.finisci("Vince "+w.nome,s.G.map(g=>g.nome+" "+g.fatte+(g.fatte===1?" prova":" prove")).join(", "),3.4)}fase="sala"}
+function cuore(a,b,g,pieno){x.beginPath();x.moveTo(a,b+g*.42);x.bezierCurveTo(a-g*.9,b-g*.15,a-g*.35,b-g*.72,a,b-g*.22);x.bezierCurveTo(a+g*.35,b-g*.72,a+g*.9,b-g*.15,a,b+g*.42);x.fillStyle=pieno?"#e23b3b":"rgba(0,0,0,.35)";x.fill();x.lineWidth=3;x.strokeStyle="#fff";x.stroke()}
+function disegna(dt){t+=dt;fT+=dt;sc=Math.max(0,sc-dt*1.3);Q.inizio();
+  if(sc>0){const q=sc*sc*22;x.translate((Math.random()-.5)*q,(Math.random()-.5)*q)}
+  if(!S){x.save();x.translate(560,560);x.rotate(Math.sin(t*2)*.06);if(dentroImg(BO))x.drawImage(BO,-190,-190,380,380);x.restore();scintilla(560,560,380,Math.sin(t*2)*.06);particelle(dt);return}
+  const g=S.G[S.chi];if(B.st==="gioco"&&fase==="prova"){S.t+=dt;S.tic-=dt;if(S.tic<=0){S.tic=tic(S.t/S.dura);bot=1;B.tono(1500,1100,.035,.16,"square");B.out(g.id,{v:12})}if(S.t>=S.dura)scoppia();else if(g.via){S.da=qui(S.chi);const L=vivi();if(L.length<2&&!S.solo)fine();else if(S.solo)fine();else{S.chi=S.G.indexOf(L[0]);fase="vola";fT=0}}}
+  if(fase==="vola"&&fT>=S.vT&&B.st==="gioco"){fase="prova";fT=0;prossima();B.out(g.id,{v:[70]});B.tono(160,90,.12,.25)}
+  if(fase==="scoppia"&&fT>2.5&&B.st==="gioco"){const L=vivi();if(L.length<=(S.solo?0:1)||S.solo&&!S.G[0].vivo)fine();else if(S.solo){S.dura=18;nuova(0)}else nuova(S.G[S.chi].vivo&&!S.G[S.chi].via?S.chi:S.G.indexOf(L[Math.random()*L.length|0]))}
+  if(!S)return;
+  const ord=S.G.map((g,i)=>i).sort((a,b)=>posto(a)[1]-posto(b)[1]);for(const i of ord){const p=S.G[i],[a,b,gr]=posto(i),io=i===S.chi&&fase==="prova",bal=io?Math.sin(t*24)*(.02+.05*S.t/S.dura):Math.sin(t*1.8+i)*.02;if(S.solo)continue;x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse(a,b+gr*.36,gr*.34,gr*.08,0,0,7);x.fill();x.globalAlpha=p.vivo?1:.5;x.save();x.translate(a,b);x.rotate(bal);pupazzo(x,B.amico(p),0,0,gr,!p.vivo||i===S.chi&&fase==="scoppia");x.restore();x.globalAlpha=1;targa(x,p.nome,a,b-gr*.5,B.amico(p).col,gr>250?30:26);for(let k=0;k<+B.opt.vite;k++)cuore(a+(k-(+B.opt.vite-1)/2)*38,b-gr*.5-46,26,k<p.vite)}
+  const F=qui(S.chi);if(fase==="vola"){const k=clamp(fT/S.vT,0,1),a=S.da;pos=[a[0]+(F[0]-a[0])*k,a[1]+(F[1]-a[1])*k-Math.sin(k*Math.PI)*230]}else pos=F;
+  if(fase!=="scoppia"){bot=Math.max(0,bot-dt*6);const q=fase==="prova"?S.t/S.dura:0,g2=(S.solo?400:230)*(1+bot*(.03+.07*q)),ro=fase==="vola"?fT/S.vT*6.28:Math.sin(t*30)*q*q*.06;if(fase!=="vola"){x.fillStyle="rgba(0,0,0,.4)";x.beginPath();x.ellipse(F[0],F[1]+g2*.36,g2*.36,g2*.085,0,0,7);x.fill()}x.save();x.translate(...pos);x.rotate(ro);if(dentroImg(BO))x.drawImage(BO,-g2/2,-g2/2,g2,g2);if(q>.5){x.globalAlpha=(q-.5)*.7*bot;x.globalCompositeOperation="lighter";x.fillStyle="#ff3010";x.beginPath();x.arc(-g2*.02,g2*.07,g2*.36,0,7);x.fill()}x.restore();x.globalAlpha=1;x.globalCompositeOperation="source-over";scintilla(...pos,g2,ro)}
+  else if(fT<.5){const k=fT/.5,r=100+k*900,G=x.createRadialGradient(F[0],F[1],0,F[0],F[1],r);G.addColorStop(0,`rgba(255,250,220,${1-k})`);G.addColorStop(.4,`rgba(255,170,40,${.8*(1-k)})`);G.addColorStop(1,"rgba(255,90,20,0)");x.fillStyle=G;x.fillRect(0,0,1600,900)}
+  particelle(dt);const h=$("#prova"),v=fase==="prova";h.style.opacity=v?1:0;if(v&&S.q){testo(h.firstChild,S.q.t);testo(h.lastChild,S.solo?"Prove superate: "+S.tot:"Tocca a "+g.nome)}}
+// la miccia brucia in cima alla bomba: nell'immagine il capo è a destra in alto
+function scintilla(a,b,g,ro){const px=g*.385,py=-g*.42,c=Math.cos(ro),s=Math.sin(ro),X=a+px*c-py*s,Y=b+px*s+py*c,G=x.createRadialGradient(X,Y,0,X,Y,g*.15);G.addColorStop(0,"rgba(255,250,210,.95)");G.addColorStop(.3,"rgba(255,180,50,.6)");G.addColorStop(1,"rgba(255,120,20,0)");x.fillStyle=G;x.fillRect(X-g*.2,Y-g*.2,g*.4,g*.4);if(fu.length<260&&Math.random()<.8){const u=Math.random()*7;fu.push({x:X,y:Y,vx:Math.cos(u)*150,vy:Math.sin(u)*150-60,l:1,d:3.2,g:3+Math.random()*3,k:3})}}
+// sbuffi morbidi per fuoco e fumo
+const SB=["255,214,96","255,120,36","58,50,56"].map(c=>{const q=document.createElement("canvas");q.width=q.height=64;const g=q.getContext("2d"),G=g.createRadialGradient(32,32,2,32,32,32);G.addColorStop(0,`rgba(${c},1)`);G.addColorStop(.45,`rgba(${c},.75)`);G.addColorStop(1,`rgba(${c},0)`);g.fillStyle=G;g.fillRect(0,0,64,64);return q});
+function particelle(dt){for(const f of fu){f.l-=dt*f.d;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.k===2?-80:420)*dt;f.vx*=1-dt*1.2;if(f.l<=0)continue;if(f.k<3){const r=f.k===2?f.g*2.6*(2.2-f.l):f.g*2.2*f.l;x.globalAlpha=Math.min(1,f.l*1.5)*(f.k===2?.55:.95);x.drawImage(SB[f.k],f.x-r,f.y-r,r*2,r*2);continue}x.globalAlpha=Math.min(1,f.l*1.4)*(f.k===2?.5:1);x.fillStyle=["#ffcf4a","#ff7a2a","#3a3438","#ffe9a8"][f.k];x.beginPath();x.arc(f.x,f.y,Math.max(.5,f.k===2?f.g*(2-f.l):f.g*f.l),0,7);x.fill()}x.globalAlpha=1;fu=fu.filter(f=>f.l>0)}
+await Q.pronte();B.parti();window.__g={B,get S(){return S},get fase(){return fase}};
+})().catch(e=>{console.error(e);testo($("#car"),"Non riesco a caricare il gioco. Torna ai giochi e riprova.")});
+
+</script></body></html>

@@ -65,7 +65,7 @@ function Puntatore({su,colpi,cambia}){
   // passando da una schermata all'altra si tiene il centro scelto prima, così la freccia non salta
   function avvio(){const z=casa()?.zero;if(z){fw=z.fw;y0=z.y0;x0=z.x0;vx=0}else{centra();if(senza()&&Math.abs(x0)<.6)x0=0}}
   function centra(){if(!up)return;fw=Math.abs(up[1])<.8?[0,1,0]:[0,0,-1];vx=0;x0=Math.asin(Math.max(-1,Math.min(1,-up[0])));y0=alza();const c=casa();if(c)c.zero={fw,y0,x0}}
-  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},get senza(){return senza()},get incl(){return incl},set forza(v){if(forza!==v){forza=v;inizio=true}},centra,set sens(v){sens=v},get conv(){return conv},
+  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},get senza(){return senza()},get incl(){return incl},set forza(v){if(forza!==v){forza=v;inizio=true}},centra,dritto(){vx=0},set sens(v){sens=v},get conv(){return conv},
     async accendi(){if(acceso)return true;if(!this.possibile())return false;try{if(!window.parent?.polso?.sensori&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=="granted")return false}catch{return false}
       const W=dove(),dentro=W!==globalThis;W.addEventListener("devicemotion",moto);if(dentro)addEventListener("pagehide",()=>W.removeEventListener("devicemotion",moto));acceso=true;for(let i=0;i<(dentro?50:25)&&!visto;i++)await new Promise(r=>setTimeout(r,80));if(!visto){W.removeEventListener("devicemotion",moto);acceso=false}return acceso}}}
 if(typeof module!=="undefined")module.exports=Puntatore;
