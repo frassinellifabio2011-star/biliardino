@@ -122,7 +122,6 @@ kbd{display:inline-block;min-width:25px;padding:3px 6px 4px;margin-left:3px;font
   <fieldset><legend>Colore: <span id="colN"></span></legend><div class="seg col" data-k="col" id="cols"></div></fieldset>
   <fieldset><legend>Vista</legend><div class="seg" data-k="view"><button data-v="0">In piedi</button><button data-v="1">Dall'alto</button><button data-v="2">Di lato</button></div></fieldset>
   <fieldset id="fgoal"><legend>Si vince a</legend><div class="seg" data-k="goal"><button data-v="3">3 gol</button><button data-v="6">6 gol</button><button data-v="10">10 gol</button></div></fieldset>
-  <fieldset><legend>Telecronaca</legend><div class="seg" data-k="voce"><button data-v="1">Sì</button><button data-v="0">No</button></div><p class="d" id="voceD"></p></fieldset>
   <fieldset><legend>Replay dei gol</legend><div class="seg" data-k="rep"><button data-v="1">Sì</button><button data-v="0">No</button></div></fieldset>
   <fieldset id="fspin"><legend>Rullata</legend><div class="seg" data-k="spin"><button data-v="0">È fallo</button><button data-v="1">Si può</button></div></fieldset>
  </section>
@@ -901,51 +900,6 @@ function Ritmo(liv,max=4){let n=0,som=0,lenti=0,male=0,bene=0,meta=false;const n
       else if(liv<max&&bene>=8*2**Math.min(no[liv+1],4)){liv++;bene=0;return true}
       return false}}}
 
-// ---- telecronista: frasi scelte dalla partita, lette dalla voce italiana del dispositivo.
-// Solo voci installate (localService): quelle in rete manderebbero i nomi dei giocatori a un servizio esterno
-const voceIt=()=>{try{const L=speechSynthesis.getVoices().filter(v=>/^it/i.test(v.lang)&&v.localService);return L.find(v=>/natural|premium|enhanced/i.test(v.name))||L.find(v=>/elsa|alice|cosimo|isabella|federica/i.test(v.name))||L[0]||null}catch{return null}};
-function Voce({attiva,altrove}){
-  const usate={},dette=[];let fino=0,prio=0;try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>{})}catch{}
-  // ogni gruppo gira tutte le sue frasi prima di ripeterne una
-  const scegli=(k,L)=>{const u=usate[k]||(usate[k]=[]);if(u.length>=L.length)u.splice(0,u.length-1);const r=L.map((_,i)=>i).filter(i=>!u.includes(i)),i=r[Math.random()*r.length|0];u.push(i);return L[i]};
-  // p: 1 colore, 2 episodio, 3 gol e annunci (interrompe). Chi arriva mentre si parla e non conta di più, tace
-  function dire(t,p=1){if(!attiva()||!t)return false;const ora=performance.now();if(ora<fino+(p<2?1800:0)&&p<=prio&&!(p===3&&prio===3))return false;
-    dette.push(t);if(dette.length>40)dette.shift();prio=p;fino=ora+350+t.length*62;const v=voceIt();
-    if(v)try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=p===3?1.18:1.1;u.pitch=p===3?1.12:1;u.volume=1;u.onend=()=>{fino=Math.min(fino,performance.now())};speechSynthesis.speak(u);return true}catch{}
-    altrove(t,p);return true}
-  return{dire,frase:(k,L,p)=>dire(scegli(k,L),p),basta(){fino=0;try{speechSynthesis.cancel()}catch{}},qui:()=>!!voceIt(),dette}}
-const FRASI={
- inizio:(a,b)=>[`Si comincia! ${a} contro ${b}.`,`Tutti al tavolo: ${a} sfida ${b}.`,`Palla al centro, si gioca. ${a} contro ${b}.`],
- gol:d=>[`Gol ${d}!`,`Rete! Rete ${d}!`,`Palla dentro! Gol ${d}!`,`Non si prende! Gol ${d}!`,`Eccola in buca! Gol ${d}!`],
- forte:d=>[`Che bomba! Gol ${d}!`,`Un missile ${d}! Il portiere non l'ha vista.`,`Tremano le stecche! Gol ${d}!`],
- mossa:(d,m)=>[`${m}! Gol da manuale ${d}!`,`Che ${m.toLowerCase()} ${d}! Applausi.`,`${m} e gol ${d}! Queste si provano per anni.`],
- portiere:d=>[`Dal portiere! Incredibile gol ${d}!`,`Da porta a porta! Gol ${d}!`],
- auto:()=>["Autogol! Succede anche ai migliori.","Nella porta sbagliata! Autogol.","Autogol! Meglio non commentare."],
- pari:s=>[`E adesso è ${s}. Tutto da rifare.`,`Parità: ${s}.`,`${s}, si ricomincia da capo.`],
- avanti:(d,s)=>[`Vantaggio ${d}: ${s}.`,`Punteggio: ${s}.`],
- accorcia:s=>[`Partita riaperta: ${s}.`,`Si accorcia: ${s}.`],
- scappa:(d,s)=>[`${s}. Qui serve una reazione.`,`Fuga ${d}: ${s}.`,`${s}, e la strada si fa in salita.`],
- ultimo:d=>[`Ultima palla ${d}: il prossimo gol può chiudere la partita.`,`Attenzione: un altro gol ${d} e si va tutti a bere.`],
- serie:(d,n)=>[`Sono ${n} di fila ${d}!`,`${n} gol consecutivi ${d}!`],
- palo:()=>["Palo! Che sfortuna.","Palo pieno!","Il palo dice di no!"],
- parata:d=>[`Parata perfetta ${d}!`,`Che riflessi! Parata ${d}.`,`Muro ${d}! Di qui non si passa.`],
- rullata:()=>["Rullata! Qui è vietato rullare.","Ha rullato! C'è anche il cartello."],
- fallo:()=>["Fallo! Palla agli avversari.","Irregolare, si cambia."],
- morta:()=>["Palla morta, si rimette in gioco.","Si è addormentata la pallina."],
- carica:d=>[`Occhio: mossa pronta ${d}.`,`Tacche piene ${d}. Adesso fa paura.`],
- lunga:()=>["Nessuno vuole mollare, che scambio!","Partita bloccata, qui serve un'idea.","Si potrebbe anche segnare, volendo."],
- trenta:()=>["Ultimi trenta secondi!","Mancano trenta secondi, ora o mai più."],
- oro:()=>["Tempo scaduto, siamo pari! Palla d'oro: il prossimo gol vince.","Non è finita! Palla d'oro, chi segna vince."],
- fine:(d,s)=>[`Finisce qui! Vittoria ${d}, ${s}.`,`È finita! Vittoria ${d}: ${s}.`],
- cappotto:(d,s)=>[`Cappotto! Vittoria ${d}, ${s}. Si passa sotto il tavolo.`],
- rigNo:()=>["Niente gol! Rigore sprecato.","Parato! Il portiere ringrazia."],
- rigSi:d=>[`Rigore segnato! Gol ${d}.`,`Freddezza ${d}: rigore dentro.`],
- due:()=>["Sorpresa! Due palline in campo. Occhi dappertutto!"],larga:()=>["Sorpresa! Porta larga: qui si segna."],pende:()=>["Sorpresa! Il tavolo pende, tenetevi forte."],
- ghiaccio:()=>["Sorpresa! Campo ghiacciato, la pallina non si ferma più."],doppio:()=>["Sorpresa! Il prossimo gol vale doppio."],matta:()=>["Sorpresa! Palla matta: decide lei dove andare."]};
-// ---- serata pazza: una sorpresa per palla, annunciata prima della rimessa
-const PAZZE={due:["Due palline","La seconda arriva subito dopo"],larga:["Porta larga","Vale per tutti e due"],pende:["Il tavolo pende","Prima di qua, poi di là"],ghiaccio:["Ghiaccio","La pallina non si ferma"],doppio:["Gol doppio","Il prossimo vale due"],matta:["Palla matta","Cambia strada da sola"]};
-
-
 // ---- serata tra amici: torneo a eliminazione o "chi vince resta". Solo conti, niente schermo ------------
 function Serata(){
 let T=null;const nome=u=>u?u.p.map(x=>x.nome).join(" e "):"";
@@ -971,6 +925,9 @@ return{nuova,ora,esito,entra,sfoltisci,vista,quante,nome,azzera(){T=null},get T(
 // classifica: si sommano le partite di ogni nome
 function somma(C,D){for(const d of D){const k=d.n.toLowerCase(),r=C[k]||(C[k]={n:d.n,g:0,v:0,f:0,m:0,t:0});r.n=d.n;for(const q of ["g","v","f","m","t"])r[q]+=d[q]||0}return C}
 const ordina=C=>Object.values(C).sort((a,b)=>b.t-a.t||b.v-a.v||b.f-a.f||a.g-b.g);
+
+// ---- serata pazza: una sorpresa per palla, annunciata prima della rimessa
+const PAZZE={due:["Due palline","La seconda arriva subito dopo"],larga:["Porta larga","Vale per tutti e due"],pende:["Il tavolo pende","Prima di qua, poi di là"],ghiaccio:["Ghiaccio","La pallina non si ferma"],doppio:["Gol doppio","Il prossimo vale due"],matta:["Palla matta","Cambia strada da sola"]};
 
 // ---- telefoni come manopole: parlano con server.mjs, che gira sul PC e li smista ----------------------
 function Telefoni(g){
@@ -1046,7 +1003,7 @@ function arriva(id,m){
   if(m.t!==undefined&&(m.t===1||m.t===-1||m.t==="i"||m.t==="k")){if(p.tok.length<12)p.tok.push(m.t)}
   if(!multi()&&(m.sq===0||m.sq===1)){if(p.team!==m.sq&&sq(m.sq).length<2){p.team=m.sq;posti()}}
   if(m.scambia){const q=sq(p.team);if(q.length>1){[q[0].ruolo,q[1].ruolo]=[q[1].ruolo,q[0].ruolo];posti()}}
-  if(m.vai&&pronti()&&(p.team>=0||multi()&&!inCorso()||g.state==="over"||g.state==="menu")){g.go()}if(m.pausa)g.stop();if(m.menu)g.menu();if(g.state!=="play"&&g.state!=="pause"){if(m.tab)g.scegli("tab",1);if(m.reg)g.scegli("rule",1);if(m.forma)g.scegli("forma",1);if(m.per)g.scegli("per",1);if(m.gioco)g.scegli("gioco",1);if(m.dur)g.scegli("dur",1);if(m.voce===2)g.scegli("voce",1)}if(m.voce===1&&p){p.voce=true;g.ui()}}
+  if(m.vai&&pronti()&&(p.team>=0||multi()&&!inCorso()||g.state==="over"||g.state==="menu")){g.go()}if(m.pausa)g.stop();if(m.menu)g.menu();if(g.state!=="play"&&g.state!=="pause"){if(m.tab)g.scegli("tab",1);if(m.reg)g.scegli("rule",1);if(m.forma)g.scegli("forma",1);if(m.per)g.scegli("per",1);if(m.gioco)g.scegli("gioco",1);if(m.dur)g.scegli("dur",1);}}
 const pronti=()=>opt.gioco==="raffica"?presenti().length>0:multi()?inCorso()||Ser.quante(presenti().length,+opt.per)>=3:sq(0).length+sq(1).length>0;
 function applica(){const S=g.S;if(!S||+opt.mode!==4||g.state==="menu"||solo())return;for(const t of [0,1]){const q=sq(t);S.cpu[t]=!q.length;if(q.length<2)S.in2[t]=null}}
 // la manopola di sinistra è sempre la stecca più a sinistra sullo schermo
@@ -1073,20 +1030,18 @@ function lobby(){const k=$("#lobT"),Q=g.SQ();accendiRete();
 const COSA={gk:"Portiere",df:"Difesa",md:"Centrocampo",at:"Attacco"},ST=["gk","df","md","at"];
 function giro(now){if(!ws||now-last<60)return;last=now;const S=g.S,Q=g.SQ();
   const V=multi()?Ser.vista():null,pr=solo(),cs=chiSolo();for(const p of P.values()){if(!p.on)continue;if(p.ver!==ver&&ws){p.ver=ver;out(p.id,{x:{cla:ordina(cla).slice(0,8).map(r=>[r.n,r.v,r.g,r.f,r.m,r.t]),ser:V}})}const mia=pr&&cs===p.id,t=pr?(mia?0:-1):p.team,q=t<0?[]:mia?[p]:sq(t);let st=["",""];if(t>=0){const b=q.length>1?(p.ruolo?2:0):g.state!=="menu"&&S.front[t]?2:0;st=[b,b+1].map(i=>COSA[ST[i]]);if(t)st.reverse()}
-    const note=g.note,m=g.msg,o={st:g.state,sq:t,n:p.nome,col:t<0?"#6b6258":Q.c[t],ink:t<0?"#fff":Q.k[t],nomi:Q.n,cols:Q.c,inks:Q.k,ruolo:ruoli(t,p),coppia:q.length>1,forma:opt.forma,per:+opt.per,puoi:pronti(),avv:avviso(p),prova:mia&&g.prova?{k:g.prova.passo,fine:g.prova.fine>0}:null,gioco:opt.gioco,dur:+opt.dur,voce:+opt.voce,paz:S&&S.paz&&g.state==="play"?PAZZE[S.paz][0]:"",en:t>=0&&g.state!=="menu"?S.train?3:S.en[t]:0,az:t>=0&&g.state==="play"?azione(p,t,q.length>1?p.ruolo:null):"mossa",raf:mia&&g.raf?Math.max(0,Math.ceil(g.raf.t)):null,vai:bottone(),pieni:[sq(0).length>1,sq(1).length>1],chi:[nomi(0),nomi(1)],p:g.state==="menu"?[0,0]:S.score,stecche:st,muovi:t<0?"":st.filter(Boolean).join(" e "),tab:g.TAV[opt.tab].n,reg:g.REG[opt.rule].n,ok:g.RULES[opt.rule].id==="libera"?Object.keys(g.MOS):g.RULES[opt.rule].ok,msg:g.state==="play"&&m?m.t:"",nota:note?note.t:"",due:p.due,norm:!!p.norm};
+    const note=g.note,m=g.msg,o={st:g.state,sq:t,n:p.nome,col:t<0?"#6b6258":Q.c[t],ink:t<0?"#fff":Q.k[t],nomi:Q.n,cols:Q.c,inks:Q.k,ruolo:ruoli(t,p),coppia:q.length>1,forma:opt.forma,per:+opt.per,puoi:pronti(),avv:avviso(p),prova:mia&&g.prova?{k:g.prova.passo,fine:g.prova.fine>0}:null,gioco:opt.gioco,dur:+opt.dur,paz:S&&S.paz&&g.state==="play"?PAZZE[S.paz][0]:"",en:t>=0&&g.state!=="menu"?S.train?3:S.en[t]:0,az:t>=0&&g.state==="play"?azione(p,t,q.length>1?p.ruolo:null):"mossa",raf:mia&&g.raf?Math.max(0,Math.ceil(g.raf.t)):null,vai:bottone(),pieni:[sq(0).length>1,sq(1).length>1],chi:[nomi(0),nomi(1)],p:g.state==="menu"?[0,0]:S.score,stecche:st,muovi:t<0?"":st.filter(Boolean).join(" e "),tab:g.TAV[opt.tab].n,reg:g.REG[opt.rule].n,ok:g.RULES[opt.rule].id==="libera"?Object.keys(g.MOS):g.RULES[opt.rule].ok,msg:g.state==="play"&&m?m.t:"",nota:note?note.t:"",due:p.due,norm:!!p.norm};
     const j=JSON.stringify(o);if(sent.get(p.id)!==j){sent.set(p.id,j);out(p.id,{s:o})}}}
 // vibrazione: colpo della propria stecca, gol, fischio
 function eventi(ev){if(!ws)return;for(const e of ev)for(const p of P.values()){if(!p.on||p.team<0)continue;
   if(e[0]==="goal")out(p.id,{v:e[1]===p.team?[60,50,60,50,160]:[220]});else if(e[0]==="foul")out(p.id,{v:e[1]===p.team?[90,60,90]:[40]});
   else if(e[0]==="hit"&&e[1]>.12){const S=g.S,r=S.rods.reduce((a,q)=>Math.abs(q.x-e[2])<Math.abs(a.x-e[2])?q:a);if(r.t===p.team&&(sq(p.team).length<2||(team(S,r.t).indexOf(r)>1?1:0)===p.ruolo))out(p.id,{v:[Math.round(8+e[1]*34)]})}}}
-// telecronaca dal telefono quando lo schermo non ha una voce: ne parla uno solo
-const voce=()=>[...P.values()].find(p=>p.on&&p.voce);function parla(t,n){const p=voce();if(p)out(p.id,{d:t,pr:n})}
-return{voce,parla,giocatori,pulisci,azione,vuota:t=>!sq(t).length,forma,prepara,fine,segna,bottone,mostra,imparato:id=>out(id,{imparato:1}),Ser,get cla(){return cla},get altrove(){return altrove},misura:m=>out("*",{mis:m}),facile:t=>sq(t).every(p=>!p.due),inputs,lobby,giro,eventi,nomi,pronti,arriva,P,sq}}
+return{giocatori,pulisci,azione,vuota:t=>!sq(t).length,forma,prepara,fine,segna,bottone,mostra,imparato:id=>out(id,{imparato:1}),Ser,get cla(){return cla},get altrove(){return altrove},misura:m=>out("*",{mis:m}),facile:t=>sq(t).every(p=>!p.due),inputs,lobby,giro,eventi,nomi,pronti,arriva,P,sq}}
 
 {
 const $=q=>document.querySelector(q),cv=$("#cv"),stage=$("#stage");
 const CALM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const opt=Object.assign({mode:1,lev:1,goal:6,spin:0,snd:1,col:"giallo",view:0,tab:"fas",rule:"uisp",slow:1,focus:"frusta",rep:1,forma:"una",per:1,ada:.7,voce:1,gioco:"partita",dur:0,rec:0},load());
+const opt=Object.assign({mode:1,lev:1,goal:6,spin:0,snd:1,col:"giallo",view:0,tab:"fas",rule:"uisp",slow:1,focus:"frusta",rep:1,forma:"una",per:1,ada:.7,gioco:"partita",dur:0,rec:0},load());
 // ---- tavoli, regolamenti e mosse come li legge chi gioca
 const TAV={
  fas:{n:"FAS Mundial",d:"Vetro liscio e sponde inclinate: la palla corre. Il portiere non gira su se stesso.",col:["giallo","rosso","bianco","blu","tutto"]},
@@ -1152,22 +1107,14 @@ const hint=()=>train()?"Tieni "+(touchy()?"Controlla":"spazio")+" e prova la com
 const FORZA=()=>+opt.lev===3?opt.ada:+opt.lev,nomePC=t=>S&&S.pers&&S.pers[t]?S.pers[t].n:"PC";
 // la squadra senza persone: la muove un avversario con un suo carattere
 const senza=t=>tel()?X4.vuota(t):t===1&&!two_();
-function start(){audio();GY!==10.5&&setPorta(10.5);ATT=1;pesca=0;serie=[-1,0];lungo=0;dopoGol=null;VO.basta();if(tipo()==="raffica"&&!raf){if(!avviaRaf()){ui();return}}if(tipo()!=="raffica")raf=null;if(tel()){X4.pulisci();if(!prova&&!raf&&!X4.prepara()){ui();return}}chiude=null;paraK=[null,null];fineRep();vinta=null;setTable(opt.tab);const tr=train(),PC=[0,1].map(t=>!tr&&senza(t)?PERS[Math.random()*PERS.length|0]:null);
-  S=newSim({spinOk:!!prova||opt.rule==="libera"&&!!+opt.spin,cpu:[false,!!raf||!two_()&&!prova],rig:tipo()==="rigori"?1+(Math.random()<.5?0:1):0,L:[0,1].map(t=>crea(FORZA(),PC[t])),rule:prova||raf||tipo()==="rigori"?"libera":opt.rule,train:tr});S.tempo=!tr&&tipo()==="partita"&&+opt.dur?+opt.dur*60:null;S.pers=PC;const av=PC[1]||PC[0];S.serve=tr?.8:1.7;S.serveTo=Math.random()<.5?0:1;state="play";usedPtr=false;ptr.frac=null;note=null;for(const q of seq)q.length=0;tries.n=tries.g=0;if(raf)msg={t:raf.turni[raf.i].id==null&&raf.turni.length<2?"Pronti?":"Tocca a "+raf.turni[raf.i].nome,s:"30 secondi, più gol che puoi",c:"#fff",l:1.9},S.serve=2.1;else msg={t:S.rig?"Rigori":prova?"Primo minuto":tr?"Allenamento":"Pronti?",s:prova?"Tre prove veloci":av&&!tr?`Contro ${av.n}: ${av.d}`:tel()?X4.nomi(0)+" contro "+X4.nomi(1):hint(),c:"#fff",l:prova?1.3:av?2.2:1.7};X3&&X3.setPorta();if(!tr)VO.frase("inizio",FRASI.inizio(CHI(0),CHI(1)),3);if(pazza()&&!S.rig)msg.s+=". Dopo ogni gol, una sorpresa";drop=false;frames=0;ui()}
+function start(){audio();GY!==10.5&&setPorta(10.5);ATT=1;pesca=0;if(tipo()==="raffica"&&!raf){if(!avviaRaf()){ui();return}}if(tipo()!=="raffica")raf=null;if(tel()){X4.pulisci();if(!prova&&!raf&&!X4.prepara()){ui();return}}chiude=null;paraK=[null,null];fineRep();vinta=null;setTable(opt.tab);const tr=train(),PC=[0,1].map(t=>!tr&&senza(t)?PERS[Math.random()*PERS.length|0]:null);
+  S=newSim({spinOk:!!prova||opt.rule==="libera"&&!!+opt.spin,cpu:[false,!!raf||!two_()&&!prova],rig:tipo()==="rigori"?1+(Math.random()<.5?0:1):0,L:[0,1].map(t=>crea(FORZA(),PC[t])),rule:prova||raf||tipo()==="rigori"?"libera":opt.rule,train:tr});S.tempo=!tr&&tipo()==="partita"&&+opt.dur?+opt.dur*60:null;S.pers=PC;const av=PC[1]||PC[0];S.serve=tr?.8:1.7;S.serveTo=Math.random()<.5?0:1;state="play";usedPtr=false;ptr.frac=null;note=null;for(const q of seq)q.length=0;tries.n=tries.g=0;if(raf)msg={t:raf.turni[raf.i].id==null&&raf.turni.length<2?"Pronti?":"Tocca a "+raf.turni[raf.i].nome,s:"30 secondi, più gol che puoi",c:"#fff",l:1.9},S.serve=2.1;else msg={t:S.rig?"Rigori":prova?"Primo minuto":tr?"Allenamento":"Pronti?",s:prova?"Tre prove veloci":av&&!tr?`Contro ${av.n}: ${av.d}`:tel()?X4.nomi(0)+" contro "+X4.nomi(1):hint(),c:"#fff",l:prova?1.3:av?2.2:1.7};X3&&X3.setPorta();if(pazza()&&!S.rig)msg.s+=". Dopo ogni gol, una sorpresa";drop=false;frames=0;ui()}
 const tries={n:0,g:0};
-// ---- telecronaca: chi gioca, detto con la preposizione giusta
-const DI=t=>senza(t)?"di "+nomePC(t):tel()?"di "+X4.nomi(t):two_()?(opt.tab==="tornado"&&!t?"dei ":t?"dei ":"dei ")+SQ().n[t]:"dei "+SQ().n[0],CHI=t=>senza(t)?nomePC(t):tel()?X4.nomi(t):"i "+SQ().n[t];
-const VO=Voce({attiva:()=>!!+opt.voce&&!!opt.snd&&!prova,altrove:(t,p)=>X4&&X4.parla(t,p)}),punti=()=>S.score.join(" a ");let serie=[-1,0],lungo=0,dopoGol=null;
-function cronaca(e,w){const t=e[1],c=e[4],d=e[4]&&!e[3]&&cronN?"di "+cronN:DI(t),F=FRASI,j=c?team(S,c.t).findIndex(r=>r.i===c.i):-1;serie=serie[0]===t?[t,serie[1]+1]:[t,1];lungo=0;
-  if(raf)return;if(S.rig)VO.frase("rigSi",F.rigSi(d),3);else if(e[3])VO.frase("auto",F.auto(),3);else if(c&&c.mv)VO.frase("mossa",F.mossa(d,MOS[c.mv].n),3);else if(j===0)VO.frase("portiere",F.portiere(d),3);else if(e[2]>13)VO.frase("forte",F.forte(d),3);else VO.frase("gol",F.gol(d),3);
-  if(w||S.rig)return;const v=S.paz==="doppio"?2:1,a=S.score[t],b=S.score[1-t],g=S.rule.win||+opt.goal;dopoGol={t:2.6,f:()=>{const s=punti();if(a===b)VO.frase("pari",F.pari(s),2);else if(S.tempo==null&&a===g-1&&a>b)VO.frase("ultimo",F.ultimo(DI(t)),2);else if(serie[1]>2&&serie[0]===t)VO.frase("serie",F.serie(DI(t),serie[1]),2);else if(a<b)VO.frase("accorcia",F.accorcia(s),2);else if(a-b>2)VO.frase("scappa",F.scappa(DI(t),s),2);else VO.frase("avanti",F.avanti(DI(t),s),2)}}}
-let cronN="";function giraVoce(dt){if(dopoGol&&(dopoGol.t-=dt)<=0){const f=dopoGol.f;dopoGol=null;if(state==="play")f()}
-  if(state==="play"&&S.ball.on&&!rep&&!train()){const a=lungo;lungo+=dt;if(a<28&&lungo>=28)VO.frase("lunga",FRASI.lunga(),1);if(S.tempo!=null&&!S.oro&&S.tempo<=30&&!S.det30&&+opt.dur){S.det30=1;VO.frase("trenta",FRASI.trenta(),2)}}}
 // ---- serata pazza: dopo ogni gol si pesca una sorpresa, mai due volte la stessa di fila
-let pesca=0,ultimaP="";function girPazza(dt){if(pesca>0)pesca=Math.max(.001,pesca-dt);if(!pesca||pesca>.001||state!=="play"||S.ball.on||rep||attesa>0||S.b2)return;pesca=0;const L=Object.keys(PAZZE).filter(k=>k!==ultimaP&&k!==S.paz),k=window.__paz||L[Math.random()*L.length|0];ultimaP=k;sorpresa(S,k);X3.setPorta();S.serve=2.5;msg={t:PAZZE[k][0]+"!",s:PAZZE[k][1],c:"#f7c52b",l:2.3};tone(523,0,.1,.12,"triangle");tone(659,.1,.1,.12,"triangle");tone(784,.2,.22,.14,"triangle");VO.frase(k,FRASI[k](),3)}
+let pesca=0,ultimaP="";function girPazza(dt){if(pesca>0)pesca=Math.max(.001,pesca-dt);if(!pesca||pesca>.001||state!=="play"||S.ball.on||rep||attesa>0||S.b2)return;pesca=0;const L=Object.keys(PAZZE).filter(k=>k!==ultimaP&&k!==S.paz),k=window.__paz||L[Math.random()*L.length|0];ultimaP=k;sorpresa(S,k);X3.setPorta();S.serve=2.5;msg={t:PAZZE[k][0]+"!",s:PAZZE[k][1],c:"#f7c52b",l:2.3};tone(523,0,.1,.12,"triangle");tone(659,.1,.1,.12,"triangle");tone(784,.2,.22,.14,"triangle")}
 function finish(t){state="over";const q=S.stats,tot=q.poss[0]+q.poss[1]||1;
   const nt=tel()?X4.nomi(t):"";$("#resT").textContent=senza(t)?"Ha vinto "+nomePC(t):tel()?nt+(nt.includes(" e ")?" vincono!":" vince!"):two_()?`Vincono i ${SQ().n[t]}`:"Hai vinto!";if(tel())X4.fine(t,S.score);
-  msg={t:$("#resT").textContent,s:S.score.join(" a "),c:SQ().t[t],l:2.6};dopoGol=null;{const s=Math.max(...S.score)+" a "+Math.min(...S.score),z=!S.rig&&Math.min(...S.score)===0&&Math.max(...S.score)>2;VO.frase(z?"cappotto":"fine",FRASI[z?"cappotto":"fine"](DI(t),s),3)}
+  msg={t:$("#resT").textContent,s:S.score.join(" a "),c:SQ().t[t],l:2.6};
   const row=(n,a,b)=>`<tr><td>${n}</td><td class="r">${a}</td><td class="b">${b}</td></tr>`,km=v=>v?v.toFixed(1).replace(".",",")+" km/h":"–";
   $("#stats").innerHTML=row("Possesso",...q.poss.map(v=>Math.round(v/tot*100)+"%"))+row("Tiri",...q.shots)+row("Gol più forte",...q.max.map(km))+row("Parate",...q.par)+row("Falli",...q.foul);
   ui()}
@@ -1177,7 +1124,7 @@ function ui(){
   $("#tabD").textContent=TAV[opt.tab].d;$("#ruleD").textContent=REG[opt.rule].d;$("#fspin").hidden=opt.rule!=="libera";const tp=tipo();$("#fgioco").hidden=+opt.mode===3;$("#giocoD").textContent=opt.gioco==="pazza"?"Partita normale, ma dopo ogni gol arriva una sorpresa: due palline, porta larga, tavolo che pende e altre.":{partita:"",rigori:"Cinque tiri a testa dall'attacco, poi a oltranza.",raffica:"A turno contro il portiere del PC: vince chi segna di più."}[tp];$("#fdur").hidden=tp!=="partita"||+opt.mode===3;$("#durD").textContent=+opt.dur?"Se finisce pari si gioca la palla d'oro: il primo gol vince.":"";$("#fgoal").hidden=train()||!!RULES[opt.rule].win||tp!=="partita"||!!+opt.dur;$("#flev").textContent=train()?"Difesa":"Avversario";moves();$("#result").hidden=state!=="over";$("#pause").textContent=state==="pause"?"Riprendi":"Pausa";
   $("#start").textContent=tel()&&X4.bottone()?X4.bottone():state==="over"?tipo()==="raffica"?"Ancora":"Rivincita":tipo()==="raffica"?"Via ai 30 secondi":tipo()==="rigori"?"Ai rigori":train()?"Prova le mosse":tel()&&!X4.pronti()?"Aspetto i telefoni":"Butta la pallina";$("#fl").hidden=two_();$("#train").hidden=!(on&&train()&&!prova&&!raf);$("#hold").hidden=!(on&&touchy()&&!two_()&&!tel());$("#slow").textContent=opt.slow?"Velocità vera":"Al rallentatore";
   document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(opt[s.dataset.k])===b.dataset.v)));
-  $("#voceD").textContent=!+opt.voce?"":!opt.snd?"Accendi i suoni per sentirla.":VO.qui()?"":tel()&&X4.voce()?"Questo schermo non ha una voce italiana: parla un telefono.":"Questo schermo non ha una voce italiana"+(tel()?". Parlerà il primo telefono che ce l'ha.":".");$("#snd").textContent=opt.snd?"Suoni accesi":"Suoni spenti";volume();$("#levD").textContent=+opt.lev===3?"Il PC cresce o cala con te, gol dopo gol.":"";$("#fforma").hidden=!tel()||tp==="raffica";$("#fper").hidden=!tel()||opt.forma==="una"||tp==="raffica";$("#formaD").textContent={una:"",resta:"Chi perde va in fondo alla fila, chi vince tiene il tavolo.",torneo:"A eliminazione: chi perde esce. Tabellone a sorte."}[opt.forma];
+  $("#snd").textContent=opt.snd?"Suoni accesi":"Suoni spenti";volume();$("#levD").textContent=+opt.lev===3?"Il PC cresce o cala con te, gol dopo gol.":"";$("#fforma").hidden=!tel()||tp==="raffica";$("#fper").hidden=!tel()||opt.forma==="una"||tp==="raffica";$("#formaD").textContent={una:"",resta:"Chi perde va in fondo alla fila, chi vince tiene il tavolo.",torneo:"A eliminazione: chi perde esce. Tabellone a sorte."}[opt.forma];
   const two=+opt.mode===2,live=state!=="menu";const q=SQ();for(const t of [0,1])$("#n"+t).textContent=senza(t)?live?nomePC(t):"PC":tel()?X4.nomi(t):two?q.n[t]:"Tu";X4&&X4.mostra(state);for(const t of [0,1]){$("#s"+t).style.background=q.c[t];$("#s"+t).style.color=q.k[t]}$("#lobby").hidden=!tel();$("#comandi").hidden=$("#mosseP").hidden=tel();if(tel())X4.lobby();if(X3)$("#start").disabled=tel()&&!X4.pronti();$("#hud .score").hidden=train();
   $("#s0").textContent=live?S.score[0]:0;$("#s1").textContent=live?S.score[1]:0;
   const touch=matchMedia("(pointer:coarse)").matches,ud=port?"A e D":"W e S",k1=port?"W":"D",l1=port?"S":"A",u2=port?"← →":"↑ ↓",k2=port?"↓":"←",l2=port?"↑":"→";
@@ -1210,40 +1157,40 @@ function events(){
     if(e[0]==="serve")drop=true;
     if(state!=="play"){if(e[0]==="goal"&&state==="menu")S.score=[0,0];continue}
     if(e[0]==="hit"){knock(1500+e[1]*900,.12+e[1]*.8,.035,2);knock(620,.1+e[1]*.5,.05)}
-    if(e[0]==="palo"){knock(1500,.5+e[2]*.5,.16,9);knock(620,.5,.1,4);if(e[2]>.3&&!rep){say("Palo!","#fff",1.1);coro(.12);VO.frase("palo",FRASI.palo(),2)}}
+    if(e[0]==="palo"){knock(1500,.5+e[2]*.5,.16,9);knock(620,.5,.1,4);if(e[2]>.3&&!rep){say("Palo!","#fff",1.1);coro(.12);}}
     if(e[0]==="wall")knock(420,.1+e[1]*.6,.06);
     if(e[0]==="clack"){knock(310,.12+e[1]*.45,.05,2);knock(2300,e[1]*.16,.03,5)}
-    if(e[0]==="dead")VO.frase("morta",FRASI.morta(),2),msg={t:"Palla morta",s:"Si rimette in gioco",c:"#fff",l:1.1};
-    if(e[0]==="foul"){const w=WHY[e[2]]||["Fallo!",""];whistle();if(!train())VO.frase(e[2]==="rullata"?"rullata":"fallo",FRASI[e[2]==="rullata"?"rullata":"fallo"](),2);msg={t:w[0],s:(e[2]==="tocchi"?`Con queste regole al massimo ${S.rule.max}`:w[1])+(train()?"":". Palla agli avversari").replace(/^\. /,""),c:"#f7c52b",l:train()?1.1:1.6};lockKick()}
+    if(e[0]==="dead")msg={t:"Palla morta",s:"Si rimette in gioco",c:"#fff",l:1.1};
+    if(e[0]==="foul"){const w=WHY[e[2]]||["Fallo!",""];whistle();msg={t:w[0],s:(e[2]==="tocchi"?`Con queste regole al massimo ${S.rule.max}`:w[1])+(train()?"":". Palla agli avversari").replace(/^\. /,""),c:"#f7c52b",l:train()?1.1:1.6};lockKick()}
     if(prova&&(e[0]==="tiro"||e[0]==="tardi"||e[0]==="presto"))prova.fatta=e[0]==="tiro"&&e[3]>0||(prova.volte=(prova.volte||0)+1)>3;
-    if(e[0]==="parata"){knock(210,1,.1,1);knock(1300,.5,.03,2);if(prova)prova.parata=true;if(!S.cpu[e[1]]||e[2])say(e[2]?"Parata perfetta!":"Parata!",SQ().t[e[1]],1.2);if(e[2]){coro(.15);VO.frase("parata",FRASI.parata(DI(e[1])),2)}}
+    if(e[0]==="parata"){knock(210,1,.1,1);knock(1300,.5,.03,2);if(prova)prova.parata=true;if(!S.cpu[e[1]]||e[2])say(e[2]?"Parata perfetta!":"Parata!",SQ().t[e[1]],1.2);if(e[2])coro(.15)}
     if(e[0]==="due"){say("Ecco la seconda!","#ffc93a",1.2);knock(1900,.5,.05,4)}
-    if(e[0]==="rigore"&&!e[2]){VO.frase("rigNo",FRASI.rigNo(),3);msg={t:"Niente gol!",s:"",c:SQ().t[1-e[1]],l:1.1};const v=decisoRig(S);if(v>=0)chiude={t:1.2,v}}
+    if(e[0]==="rigore"&&!e[2]){msg={t:"Niente gol!",s:"",c:SQ().t[1-e[1]],l:1.1};const v=decisoRig(S);if(v>=0)chiude={t:1.2,v}}
     if(e[0]==="mossa"&&(!S.cpu[e[1]]))say(MOS[e[2]].n+"…");
-    if(e[0]==="carica"&&!S.cpu[e[1]]){say("Mossa pronta!",SQ().t[e[1]],1.6);VO.frase("carica",FRASI.carica(DI(e[1])),1);tone(660,0,.09,.1);tone(990,.09,.14,.1)}
+    if(e[0]==="carica"&&!S.cpu[e[1]]){say("Mossa pronta!",SQ().t[e[1]],1.6);tone(660,0,.09,.1);tone(990,.09,.14,.1)}
     if(e[0]==="presto"&&!S.cpu[e[1]])say(MOS[e[2]].n+": troppo presto, palla persa","#ff8a80",2);
     if(e[0]==="tiro"&&!S.cpu[e[1]]){const ms=Math.round(e[4]*1000);say(`${MOS[e[2]].n}: ${["fuori tempo","buona","perfetta"][e[3]]}${e[3]===2?"":ms<0?`, ${-ms} ms in anticipo`:`, ${ms} ms in ritardo`}`,["#ff8a80","#f7c52b","#8be08f"][e[3]],2.2)}
     if(e[0]==="tiro"&&S.cpu[e[1]])say(MOS[e[2]].n+" di "+nomePC(e[1])+"!");
     if(e[0]==="tardi"&&!S.cpu[e[1]])say(MOS[e[2]].n+": calcio mancato, ripremi quando la palla arriva","#ff8a80",2.2);
     if(e[0]==="goal"){const fo=Math.min(1,e[2]/16);goalSound(fo);if(!prova)coro(fo);if(train()&&e[1]===0)tries.g++;if(prova)prova.gol=true;shake=CALM?0:1;const w=!train()&&vinto(),vi=S.rig&&w?decisoRig(S):e[1],[tt,ss]=racconta(e);if(raf)S.serve=.8;
-      cronaca(e,w);X3.boom(e[1]);msg={t:tt,s:ss,c:SQ().t[e[1]],l:raf?.7:1.6};adatta(e[1]);ui();if(e[5]){if(w){S.ball.on=false;S.b2=null;S.serve=9;finish(vi);break}continue}if(pazza()&&!w)pesca=1.7;if(replay()){attesa=1.15;rep=null;cine={t:e[1],tk:S.kick&&S.kick[0]===e[1]&&S.t-S.kick[1]<1.3?S.kick[1]:null,s1:S.t,tt,ss};if(w)vinta=vi}else if(w){finish(vi);break}}
+      X3.boom(e[1]);msg={t:tt,s:ss,c:SQ().t[e[1]],l:raf?.7:1.6};adatta(e[1]);ui();if(e[5]){if(w){S.ball.on=false;S.b2=null;S.serve=9;finish(vi);break}continue}if(pazza()&&!w)pesca=1.7;if(replay()){attesa=1.15;rep=null;cine={t:e[1],tk:S.kick&&S.kick[0]===e[1]&&S.t-S.kick[1]<1.3?S.kick[1]:null,s1:S.t,tt,ss};if(w)vinta=vi}else if(w){finish(vi);break}}
   }
   if(tel())X4.eventi(S.ev);
   S.ev.length=0}
 // chi ha segnato e come
 const DA=["dal portiere","dalla difesa","dal centrocampo",""];
 function racconta(e){const[,t,v,own,c]=e,km=v.toFixed(1).replace(".",",")+" km/h",j=c?team(S,c.t).findIndex(r=>r.i===c.i):-1,n=c&&!train()?(S.cpu[c.t]?nomePC(c.t):tel()?X4.segna(own?-1:c.t,j,c.mv,c.t):""):"";
-  cronN=n&&n!=="PC"?n:"";const vd=S.paz==="doppio"?"vale due":"";return own?["Autogol!",[n?"di "+n:"",vd].filter(Boolean).join(", ")]:[n&&n!=="PC"?`Gol di ${n}!`:"Gol!",[vd,c&&c.mv?MOS[c.mv].n:j>=0?DA[j]:"",km].filter(Boolean).join(", ")]}
+  const vd=S.paz==="doppio"?"vale due":"";return own?["Autogol!",[n?"di "+n:"",vd].filter(Boolean).join(", ")]:[n&&n!=="PC"?`Gol di ${n}!`:"Gol!",[vd,c&&c.mv?MOS[c.mv].n:j>=0?DA[j]:"",km].filter(Boolean).join(", ")]}
 // livello che segue chi gioca
 function adatta(t){if(+opt.lev!==3||train())return;const pc=[0,1].find(senza);if(pc==null||senza(1-pc))return;opt.ada=clamp(opt.ada+(t!==pc?.1:-.12),0,2);S.L[pc]=crea(opt.ada,S.pers[pc]);save()}
 const vinto=()=>S.rig?decisoRig(S)>=0:S.tempo!=null?!!S.oro:won(S,+opt.goal);
 // partita a tempo: allo scadere vince chi è avanti, se è pari il prossimo gol decide
-function cronometro(dt){if(S.tempo==null||S.oro||!S.ball.on||rep||attesa>0)return;S.tempo=Math.max(0,S.tempo-dt);if(S.tempo>0)return;whistle();const[a,b]=S.score;if(a!==b){finish(a>b?0:1);return}S.oro=true;VO.frase("oro",FRASI.oro(),3);msg={t:"Palla d'oro!",s:"Il prossimo gol vince",c:"#f7c52b",l:2}}
+function cronometro(dt){if(S.tempo==null||S.oro||!S.ball.on||rep||attesa>0)return;S.tempo=Math.max(0,S.tempo-dt);if(S.tempo>0)return;whistle();const[a,b]=S.score;if(a!==b){finish(a>b?0:1);return}S.oro=true;msg={t:"Palla d'oro!",s:"Il prossimo gol vince",c:"#f7c52b",l:2}}
 // ---- trenta secondi: a turno, contro la difesa del PC
 function avviaRaf(){const L=tel()?X4.giocatori():two_()?SQ().n.map(n=>({id:null,nome:n})):[{id:null,nome:"Tu"}];if(!L.length)return false;raf={turni:L.map(x=>({...x,p:0})),i:0,t:30,via:false};return true}
 function giraRaf(dt){if(!raf.via){if(S.ball.on)raf.via=true;return}const s=Math.ceil(raf.t);raf.t-=dt;if(raf.t<5&&raf.t>0&&Math.ceil(raf.t)<s)tone(900,0,.07,.08);raf.turni[raf.i].p=S.score[0];if(raf.t>0)return;whistle();if(++raf.i<raf.turni.length){raf.t=30;raf.via=false;start();return}
   const L=[...raf.turni].sort((a,b)=>b.p-a.p),m=L[0].p,P=L.filter(x=>x.p===m),n=P.map(x=>x.nome).join(" e "),sing=L.length<2&&L[0].id==null,nuovo=m>(+opt.rec||0);if(nuovo){opt.rec=m;save()}raf=null;state="over";
-  VO.dire(sing?`Tempo! ${m} gol in trenta secondi.`:P.length>1?`Tempo! Pari merito con ${m} gol.`:`Tempo! Vince ${n} con ${m} gol.`,3);$("#resT").textContent=sing?`${m} gol in 30 secondi${nuovo?": nuovo record!":""}`:P.length>1?`Pari merito: ${n}, ${m} gol`:`Vince ${n} con ${m} gol${nuovo?", nuovo record!":""}`;
+  $("#resT").textContent=sing?`${m} gol in 30 secondi${nuovo?": nuovo record!":""}`:P.length>1?`Pari merito: ${n}, ${m} gol`:`Vince ${n} con ${m} gol${nuovo?", nuovo record!":""}`;
   const T=$("#stats");T.textContent="";for(const[a,b]of[...(sing?[]:L.map(x=>[x.nome,x.p+" gol"])),["Record",opt.rec+" gol"]]){const r=T.insertRow();r.insertCell().textContent=a;r.insertCell().textContent=b}msg={t:$("#resT").textContent,s:"",c:"#f7c52b",l:2.6};S.ball.on=false;S.serve=9;ui()}
 // ---- replay: si tiene il nastro degli ultimi secondi e lo si ripassa piano, da vicino ----
 const NAS=200,nastro=Array.from({length:NAS},()=>new Float32Array(22));let nk=0,cine=null,Sr=null;
@@ -1345,7 +1292,7 @@ function pause(){state=state==="pause"?"play":"pause";last=0;ui()}
 $("#pause").onclick=e=>{e.target.blur();pause()};$("#quit").onclick=()=>{if(prova){chiudiProva();return}raf=null;chiude=null;fineRep();vinta=null;state="menu";msg=null;demo();ui()};$("#start").onclick=e=>{e.target.blur();start()};
 const hb=$("#hold");hb.onpointerdown=e=>{e.preventDefault();hb.setPointerCapture(e.pointerId);ptr.hold=true;ptr.tok.length=0;hb.classList.add("on")};hb.onpointerup=hb.onpointercancel=()=>{ptr.hold=false;hb.classList.remove("on")};hb.oncontextmenu=e=>e.preventDefault();
 $("#slow").onclick=e=>{e.target.blur();opt.slow=opt.slow?0:1;save();ui()};
-$("#snd").onclick=()=>{opt.snd=opt.snd?0:1;VO.basta();audio();save();ui()};
+$("#snd").onclick=()=>{opt.snd=opt.snd?0:1;audio();save();ui()};
 document.querySelectorAll(".seg").forEach(s=>s.onclick=e=>{const b=e.target.closest("button");if(!b)return;opt[s.dataset.k]=isNaN(b.dataset.v)?b.dataset.v:+b.dataset.v;if(s.dataset.k==="tab"){opt.rule=TABLES[opt.tab].rule;fixCol()}if(["forma","per","gioco"].includes(s.dataset.k))X4.forma();if(s.dataset.k==="tab"||s.dataset.k==="rule"){setTable(opt.tab);demo();state="menu"}save();ui();const h=s.querySelector(`[data-v="${opt[s.dataset.k]}"]`);h&&h.focus()});
 
 // ---- un fotogramma: fisica a passo fisso, poi la scena ---------------------------------------------
@@ -1371,7 +1318,7 @@ function tickFrame(now){
   const dt=last?clamp((now-last)/1000,0,TV?.1:.05):0;last=now;
   if(attesa>0&&state==="play"){const a0=attesa;attesa-=dt;if(a0>.2&&attesa<=.2)passata(cine.t);if(attesa<=0){attesa=0;avviaRep()}}
   const gira=rep&&state==="play";if(gira)girRep(dt);const run=!rep&&(state==="play"||state==="over"||(state==="menu"&&!CALM));
-  if(state==="play"){inputs(now);if(prova)giraProva(dt);else if(raf)giraRaf(dt);cronometro(dt);giraVoce(dt);girPazza(dt);if(chiude&&(chiude.t-=dt)<=0){const v=chiude.v;chiude=null;finish(v)}}
+  if(state==="play"){inputs(now);if(prova)giraProva(dt);else if(raf)giraRaf(dt);cronometro(dt);girPazza(dt);if(chiude&&(chiude.t-=dt)<=0){const v=chiude.v;chiude=null;finish(v)}}
   if(run){
     if(S.freeze>0){S.freeze-=dt}else{acc+=dt*(state==="play"&&train()&&!prova&&!raf&&opt.slow?.4:1);while(acc>=DT){acc-=DT;if(state==="over"&&!S.ball.on)S.serve=9;step(S,DT);if(S.ev.length)events()}if(state==="play")registra()}
     shake=Math.max(0,shake-dt*2.6);if(msg&&(msg.l-=dt)<=0)msg=null;if(!stopOrbit)orbit+=dt*.07;
@@ -1383,9 +1330,9 @@ function tickFrame(now){
 function init(){const go=$("#start");try{demo();X3=Scena(cv,S,TV)}catch(e){console.error(e);$("#no3d").hidden=false;$("#panel").hidden=true;return}
   X3.setQuality(qual);size();ui();new ResizeObserver(size).observe(stage);requestAnimationFrame(frame);
   tickFrame(performance.now());go.disabled=false;ui();
-  window.__g={X4,VO,pesca:()=>{pesca=.001},get prova(){return prova},get raf(){return raf},RT,get rep(){return rep},get cine(){return cine},impara,salta,size,get S(){return S},start,tickFrame,keys,get state(){return state},opt,ui,ptr,X3,get qual(){return qual}}}
+  window.__g={X4,pesca:()=>{pesca=.001},get prova(){return prova},get raf(){return raf},RT,get rep(){return rep},get cine(){return cine},impara,salta,size,get S(){return S},start,tickFrame,keys,get state(){return state},opt,ui,ptr,X3,get qual(){return qual}}}
 X4=Telefoni({TV,get prova(){return prova},get raf(){return raf},tipo,impara,salta,chiudiProva,nomePC,suona:()=>!opt.snd||!!ac&&ac.state==="running",opt,$,SQ,TAV,REG,MOS,TABLES,RULES,combo,startMove,say,get S(){return S},get state(){return state},get msg(){return msg},get note(){return note},go:()=>{if(state==="pause")pause();else if(state!=="play")start()},stop:()=>{if(state==="play"||state==="pause")pause()},menu:()=>$("#quit").onclick(),ui:()=>{if(X3)ui()},
-  scegli:(k,d)=>{const V={per:[1,2],forma:["una","resta","torneo"],gioco:["partita","pazza","rigori","raffica"],dur:[0,3],voce:[1,0]}[k];if(V){opt[k]=V[(V.findIndex(v=>String(v)===String(opt[k]))+d)%V.length];save();if(k==="dur"||k==="voce"){VO.basta();ui()}else X4.forma();return}const L=k==="tab"?Object.keys(TAV):Object.keys(REG);opt[k]=L[(L.indexOf(opt[k])+d+L.length)%L.length];if(k==="tab"){opt.rule=TABLES[opt.tab].rule;fixCol()}setTable(opt.tab);demo();state="menu";save();ui()}});
+  scegli:(k,d)=>{const V={per:[1,2],forma:["una","resta","torneo"],gioco:["partita","pazza","rigori","raffica"],dur:[0,3]}[k];if(V){opt[k]=V[(V.findIndex(v=>String(v)===String(opt[k]))+d)%V.length];save();if(k==="dur")ui();else X4.forma();return}const L=k==="tab"?Object.keys(TAV):Object.keys(REG);opt[k]=L[(L.indexOf(opt[k])+d+L.length)%L.length];if(k==="tab"){opt.rule=TABLES[opt.tab].rule;fixCol()}setTable(opt.tab);demo();state="menu";save();ui()}});
 ui();$("#start").disabled=true;$("#start").textContent="Preparo il tavolo…";const ready=document.fonts?Promise.all(['400 40px "Bowlby One"','700 20px Barlow'].map(f=>document.fonts.load(f))):Promise.resolve();
 Promise.race([ready,new Promise(r=>setTimeout(r,1500))]).then(()=>requestAnimationFrame(()=>setTimeout(init,30)));
 }
