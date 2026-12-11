@@ -10,41 +10,53 @@ button{font:inherit;color:inherit;min-height:56px;border:0;border-radius:28px;ba
 @media(orientation:landscape) and (max-height:520px){#area{grid-template-columns:1fr 1fr;grid-template-rows:1fr;padding-top:70px}#piatto{width:auto;height:100%}}
 </style></head><body><main id="sala" hidden><h1>Labirinto</h1><p id="es" hidden></p><button class="go" id="vai">Gioca</button><p>Tieni il telefono <b>piatto davanti a te</b>, come un vassoio, e inclinalo dove vuoi mandare la biglia. Se tira da una parte, tocca <b>Questo è piatto</b>.</p><div class="due" id="opz"></div></main><div id="gioco" hidden><div id="alto"><b id="tit"></b><button id="pausa">Pausa</button></div><div id="area"><div id="piatto"><div id="bi"></div><div id="st" hidden></div></div><button id="pi">Questo è piatto</button></div>
 <div id="velo" hidden><b>Pausa</b><button class="go" id="rip">Riprendi</button><button id="menu">Torna al menu</button></div></div><div id="giu" role="status" hidden></div>
-<script src="../../../lib/rete.js"></script>
+<script src="../../../lib/rete.js?3e452e17"></script>
 <script>
 "use strict";
 // ---- il telefono come lama: dove punta sullo schermo. x e y da -1 a 1.
 // In verticale si usa la gravità, quindi non scivola mai; in orizzontale il giroscopio, che si rimette al centro con un tocco.
-function Puntatore({su}){
+// Molti telefoni economici non hanno il giroscopio: allora si inclina. Polso ruotato come una chiave = destra e sinistra,
+// punta su e giù = alto e basso, e con "colpi" uno scatto di lato fa un fendente intero.
+function Puntatore({su,colpi,cambia}){
   const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
   const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nor=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
-  let acceso=false,visto=false,up=null,fw=[0,1,0],ri=[1,0,0],vx=0,y0=0,sens=1,t0=0,lp=null,conv=0,E=[0,0],fin=null,inizio=true;
+  let acceso=false,visto=false,up=null,fw=[0,1,0],ri=[1,0,0],vx=0,y0=0,sens=1,t0=0,lp=null,conv=0,E=[0,0],fin=null,inizio=true,manca=0,incl=false,forza=false,n0=0,x0=0,gl=null,fen=null,ufen=0;
+  const dove=()=>{try{if(window.parent?.polso?.sensori)return window.parent}catch{}return globalThis},senza=()=>incl||forza;
   const CONV=[r=>[r.alpha,r.beta,r.gamma],r=>[r.beta,r.gamma,r.alpha]]; // i browser non sono d'accordo su quale asse sia "alpha": lo si scopre dal vivo
   const gira=(u,w,dt)=>{const c=cr(w,u);return nor(u.map((v,i)=>v-c[i]*dt))};
   const alza=()=>Math.asin(Math.max(-1,Math.min(1,dt3(fw,up))));
-  function moto(e){const g=e.accelerationIncludingGravity,r=e.rotationRate;if(!g||g.x==null||!r||r.alpha==null)return;visto=true;const a=e.acceleration,G=[g.x,g.y,g.z],t=e.timeStamp||performance.now(),dt=t0?Math.min(.06,Math.max(.001,(t-t0)/1000)):.016;t0=t;
+  function moto(e){const g=e.accelerationIncludingGravity,r=e.rotationRate;if(!g||g.x==null)return;visto=true;if(!r||r.alpha==null){if(!incl&&++n0>8){incl=true;inizio=true;cambia&&cambia()}if(!senza())return}else n0=0;if(senza()){inclina(e,g);return}const a=e.acceleration,G=[g.x,g.y,g.z],t=e.timeStamp||performance.now(),dt=t0?Math.min(.06,Math.max(.001,(t-t0)/1000)):.016;t0=t;
     let m;if(a&&a.x!=null)m=[g.x-a.x,g.y-a.y,g.z-a.z];else{lp=lp?lp.map((v,i)=>v+(G[i]-v)*.1):G;m=lp}if(IOS)m=m.map(v=>-v);const n=Math.hypot(...m);if(n<3)return;m=m.map(v=>v/n);
     const W=CONV.map(f=>f(r).map(v=>(v||0)*Math.PI/180)),w=W[conv];
-    if(!fin)fin={u:[m,m],t:0,a:0};fin.u=fin.u.map((u,i)=>gira(u,W[i],dt));fin.t+=dt;fin.a+=Math.hypot(...w)*dt;if(Math.hypot(...w)>5)fin.no=true;if(fin.t>.12){if(fin.a>.12&&!fin.no){fin.u.forEach((u,i)=>E[i]=E[i]*.93+Math.hypot(u[0]-m[0],u[1]-m[1],u[2]-m[2]));if(E[1-conv]<E[conv]*.6&&E[conv]>.25)conv=1-conv}fin=null}
+    if(!fin)fin={u:[m,m],t:0,a:0,m};fin.u=fin.u.map((u,i)=>gira(u,W[i],dt));fin.t+=dt;fin.a+=Math.hypot(...w)*dt;if(Math.abs(Math.hypot(...G)-9.8)>1.5)fin.sp=true;if(Math.hypot(...w)>5)fin.no=true;if(fin.t>.12){const gi=Math.acos(Math.min(1,dt3(fin.m,m)));if(gi>.12&&!fin.sp&&!incl){manca=Math.max(0,manca+(fin.a<gi*.3?1:-1));if(manca>=3){incl=true;inizio=true;cambia&&cambia();return}}if(fin.a>.12&&!fin.no){fin.u.forEach((u,i)=>E[i]=E[i]*.93+Math.hypot(u[0]-m[0],u[1]-m[1],u[2]-m[2]));if(E[1-conv]<E[conv]*.6&&E[conv]>.25)conv=1-conv}fin=null}
     if(!up)up=m;up=nor(gira(up,w,dt).map((v,i)=>v+(m[i]-v)*Math.min(1,dt*4)));
-    if(inizio){inizio=false;centra()}
+    if(inizio){inizio=false;avvio()}
     const c=cr(fw,up),l=Math.hypot(...c);if(l>.3)ri=c.map(v=>v/l);
     const K=sens/(25*Math.PI/180);vx-=dt3(w,up)*dt*K;if(Math.abs(vx)>1.6)vx=1.6*Math.sign(vx);else if(Math.abs(vx)>1)vx-=Math.sign(vx)*Math.min(Math.abs(vx)-1,dt*.35);
     const y=(alza()-y0)*K*16/9;su(Math.max(-1,Math.min(1,vx)),Math.max(-1,Math.min(1,y)),dt,Math.hypot(...w),{yaw:-dt3(w,up),giro:dt3(w,fw),up,w})}
+  function inclina(e,g){const k=IOS?-1:1,G=[g.x*k,g.y*k,g.z*k],t=performance.now(),dt=t0?Math.min(.06,Math.max(.001,(t-t0)/1000)):.016;t0=t;const n=Math.hypot(...G);
+    // da fermo si crede alla gravità, durante uno scossone molto meno
+    if(!gl)gl=G;const q=Math.abs(n-9.8),pe=1-Math.exp(-dt*(q<1.2?22:q<3?7:1.5)),L=G.map((v,i)=>v-gl[i]);gl=gl.map((v,i)=>v+(G[i]-v)*pe);const pr=up;up=nor(gl);const gi=pr?Math.acos(Math.min(1,dt3(pr,up)))/dt:0;if(inizio){inizio=false;avvio()}
+    const a=e.acceleration,al=a&&a.x!=null?Math.hypot(a.x,a.y,a.z):Math.hypot(...L),K=sens/(25*Math.PI/180),lato=Math.asin(Math.max(-1,Math.min(1,-up[0])));let x=Math.max(-1,Math.min(1,(lato-x0)*K)),y=Math.max(-1,Math.min(1,(alza()-y0)*K*16/9));
+    if(colpi){if(!fen&&q>2.5&&Math.abs(L[0])>7&&t-ufen>420){fen={t,d:Math.sign(L[0]),y};ufen=t}if(fen){const p=(t-fen.t)/150;if(p>=1)fen=null;else{x=Math.max(-1,Math.min(1,fen.d*(p*2-1)));y=fen.y}}}
+    const f=Math.max(al/2.2,Math.min(9,gi));su(x,y,dt,f,{yaw:0,giro:0,up,w:[f,0,0]})}
   // "avanti" è la punta del telefono se lo tieni come un telecomando, il retro se lo tieni dritto davanti a te
-  function centra(){if(!up)return;fw=Math.abs(up[1])<.8?[0,1,0]:[0,0,-1];vx=0;y0=alza()}
-  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},centra,set sens(v){sens=v},get conv(){return conv},
+  const casa=()=>{try{return window.polso||window.parent?.polso}catch{}};
+  // passando da una schermata all'altra si tiene il centro scelto prima, così la freccia non salta
+  function avvio(){const z=casa()?.zero;if(z){fw=z.fw;y0=z.y0;x0=z.x0;vx=0}else{centra();if(senza()&&Math.abs(x0)<.6)x0=0}}
+  function centra(){if(!up)return;fw=Math.abs(up[1])<.8?[0,1,0]:[0,0,-1];vx=0;x0=Math.asin(Math.max(-1,Math.min(1,-up[0])));y0=alza();const c=casa();if(c)c.zero={fw,y0,x0}}
+  return{possibile:()=>window.isSecureContext&&"DeviceMotionEvent"in window,get acceso(){return acceso},get senza(){return senza()},get incl(){return incl},set forza(v){if(forza!==v){forza=v;inizio=true}},centra,set sens(v){sens=v},get conv(){return conv},
     async accendi(){if(acceso)return true;if(!this.possibile())return false;try{if(!window.parent?.polso?.sensori&&DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=="granted")return false}catch{return false}
-      addEventListener("devicemotion",moto);acceso=true;for(let i=0;i<15&&!visto;i++)await new Promise(r=>setTimeout(r,80));if(!visto){removeEventListener("devicemotion",moto);acceso=false}return acceso}}}
+      const W=dove(),dentro=W!==globalThis;W.addEventListener("devicemotion",moto);if(dentro)addEventListener("pagehide",()=>W.removeEventListener("devicemotion",moto));acceso=true;for(let i=0;i<(dentro?50:25)&&!visto;i++)await new Promise(r=>setTimeout(r,80));if(!visto){W.removeEventListener("devicemotion",moto);acceso=false}return acceso}}}
 if(typeof module!=="undefined")module.exports=Puntatore;
 
 // ---- base dei comandi sul telefono per i giochi della console
 const $=q=>document.querySelector(q),testo=(q,t)=>{if(q.textContent!==t)q.textContent=t},mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}},vibra=v=>{try{navigator.vibrate&&navigator.vibrate(v)}catch{}};
 // g: {mostra(s), moto(x,y,dt,w,extra)}
 function BaseTel(g){let s=null,tocco=!POLSO||!POLSO.sensori||mem("polso-com")==="tocco";const id=new URLSearchParams(location.search).get("id")||mem("bil-id")||"x",ws=POLSO?new Canale("",id,mem("bil-nome")||"Ospite"):{readyState:0,send(){}},manda=m=>{if(ws.readyState===1)ws.send(JSON.stringify(m))};
-  const G=Puntatore({su:(...a)=>{if(!tocco&&s&&!document.hidden)g.moto(...a)}});
+  const G=Puntatore({cambia:()=>mostra(),su:(...a)=>{if(!tocco&&s&&!document.hidden)g.moto(...a)}});
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.v)vibra(m.v);if(m.s){s=m.s;mostra()}};
-  function mostra(){if(!s)return;const gi=s.st!=="sala";$("#sala").hidden=gi;$("#gioco").hidden=!gi;$("#velo").hidden=s.st!=="pausa";document.documentElement.style.setProperty("--c",s.c);$("#es").hidden=!s.e;testo($("#es"),s.e);const D=$("#opz"),k=JSON.stringify(s.opz)+tocco;if(D.dataset.k!==k){D.dataset.k=k;D.textContent="";for(const[q,a,b]of[...s.opz,["","Comandi",tocco?"Dito":"Movimento"]]){const t=document.createElement("button"),m=document.createElement("small");m.textContent=a;t.append(m,b);t.onclick=q?()=>manda({gira:q}):cambia;D.append(t)}}g.mostra(s,tocco)}
+  function mostra(){if(!s)return;const gi=s.st!=="sala";$("#sala").hidden=gi;$("#gioco").hidden=!gi;$("#velo").hidden=s.st!=="pausa";document.documentElement.style.setProperty("--c",s.c);$("#es").hidden=!s.e;testo($("#es"),s.e);const D=$("#opz"),k=JSON.stringify(s.opz)+tocco+G.senza;if(D.dataset.k!==k){D.dataset.k=k;D.textContent="";for(const[q,a,b]of[...s.opz,["","Comandi",tocco?"Dito":G.senza?"Inclinazione":"Movimento"]]){const t=document.createElement("button"),m=document.createElement("small");m.textContent=a;t.append(m,b);t.onclick=q?()=>manda({gira:q}):cambia;D.append(t)}}g.mostra(s,tocco)}
   async function cambia(){if(tocco){const ok=await G.accendi();if(!ok){avvisa("Il telefono non dà i sensori di movimento. Torna ai giochi e controlla i comandi.");return}tocco=false}else tocco=true;mem("polso-com",tocco?"tocco":"mov");mostra()}
   let h;const avvisa=t=>{testo($("#giu"),t);$("#giu").hidden=false;clearTimeout(h);h=setTimeout(()=>$("#giu").hidden=true,3200)};
   $("#vai").onclick=()=>manda({vai:1});$("#rip").onclick=()=>manda({vai:1});$("#menu").onclick=()=>manda({menu:1});$("#pausa").onclick=()=>manda({pausa:1});for(const n of["gesturestart","contextmenu","dblclick"])document.addEventListener(n,e=>e.preventDefault());
