@@ -27,8 +27,8 @@ h1{margin:0;font-size:34px;font-weight:800;line-height:1.1}p{margin:0;font-weigh
 <iframe id="vetro" hidden title="Comandi del gioco" allow="accelerometer; gyroscope; fullscreen; screen-wake-lock; autoplay"></iframe><button id="hm" hidden aria-label="Torna ai giochi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg></button>
 <div id="giu" role="status" hidden></div>
 <script>window.STANZA_PRE="polso-console-"</script>
-<script src="../../lib/peerjs.min.js?a1470acb"></script>
-<script src="../../lib/rete.js?3e452e17"></script>
+<script src="../../lib/peerjs.min.js?96e70c25"></script>
+<script src="../../lib/rete.js?63e40a25"></script>
 
 <script>
 "use strict";
@@ -76,7 +76,7 @@ const spedisci=t=>{if(ws&&ws.readyState===1)ws.send(t)},P=o=>spedisci(JSON.strin
 $("#nome").value=nome;$("#cod").hidden=stanza.length===6;addEventListener("hashchange",()=>location.reload());
 for(let i=0;i<8;i++){const b=document.createElement("button"),m=document.createElement("img");b.type="button";m.src=`../img/amico${i}.webp`;m.alt=["Anguria","Arancia","Limone","Mela","Pera","Fragola","Ananas","Cocco"][i];b.append(m);b.onclick=()=>{av=i;mem("polso-av",i);scelti()};$("#av").append(b)}const scelti=()=>[...$("#av").querySelectorAll("button")].forEach((b,i)=>b.setAttribute("aria-pressed",i===av));scelti();
 // ---- freccia sulla TV
-let ux=9,uy=9,uT=0;const G=Puntatore({cambia:()=>mostra(),su:(x,y)=>{if(tocco||!c||c.s!=="menu"||document.hidden)return;muovi(x,y)}});G.forza=mem("polso-com")==="incl";function muovi(x,y){const t=performance.now();if(t-uT<28||Math.abs(x-ux)+Math.abs(y-uy)<.002)return;uT=t;ux=x;uy=y;P({c:[Math.round(x*1000),Math.round(y*1000)]})}
+let ux=9,uy=9,uT=0;const G=Puntatore({cambia:()=>mostra(),su:(x,y)=>{if(tocco||!c||c.s!=="menu"||document.hidden)return;muovi(x,y)}});G.forza=mem("polso-com")==="incl";function muovi(x,y){const t=performance.now();if(t-uT<14||Math.abs(x-ux)+Math.abs(y-uy)<.002)return;uT=t;ux=x;uy=y;P({c:[Math.round(x*1000),Math.round(y*1000)]})}
 let luce=null;async function sveglio(){try{if(navigator.wakeLock&&(!luce||luce.released))luce=await navigator.wakeLock.request("screen")}catch{}}
 function pieno(){const d=document.documentElement;try{const p=d.requestFullscreen&&!document.fullscreenElement&&d.requestFullscreen({navigationUI:"hide"});p&&p.catch&&p.catch(()=>{})}catch{}}
 $("#f").onsubmit=async e=>{e.preventDefault();const n=$("#nome").value.trim();if(!n){$("#nome").focus();return}if(stanza.length<6)stanza=pulito($("#stz").value);if(stanza.length<6){stanza="";$("#stz").focus();return}nome=n;mem("bil-nome",n);document.activeElement&&document.activeElement.blur();const att=G.accendi();pieno();sveglio();polso.sensori=await att;if(!polso.sensori)tocco=true;$("#chi").hidden=true;collega();mostra()};

@@ -8,7 +8,7 @@ button{font:inherit;color:inherit;min-height:56px;border:0;border-radius:28px;ba
 #tira,#att{position:absolute;inset:calc(82px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));border-radius:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;touch-action:none}#tira{background:#fff;color:var(--ink)}#tira.giu{box-shadow:inset 0 0 0 14px var(--ink)}#tira b,#att b{font-size:38px;line-height:1.1;font-weight:800}#tira span,#att span{font-size:20px;max-width:15em}#att{background:rgba(24,34,40,.9)}#fre{display:flex;gap:12px}#fre i{width:16px;height:46px;border-radius:8px;background:#cfd9dd}#fre i.on{background:var(--c)}#cen{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));color:var(--ink);box-shadow:none;min-height:60px}
 </style></head><body><main id="sala" hidden><h1>Freccette</h1><p id="es" hidden></p><button class="go" id="vai">Gioca</button><p>Punta la TV per mirare. <b>Tieni premuto</b>: il bersaglio si avvicina e il cerchio si stringe. Quando è piccolo fai <b>uno scatto in avanti</b>, oppure lascia il dito.</p><div class="due" id="opz"></div></main><div id="gioco" hidden><div id="alto"><b id="tit"></b><button id="pausa">Pausa</button></div><div id="tira"><b></b><span></span><div id="fre" aria-hidden="true"><i></i><i></i><i></i></div></div><div id="att" hidden><b></b><span></span></div><button id="cen">Centra la mira</button>
 <div id="velo" hidden><b>Pausa</b><button class="go" id="rip">Riprendi</button><button id="menu">Torna al menu</button></div></div><div id="giu" role="status" hidden></div>
-<script src="../../../lib/rete.js?3e452e17"></script>
+<script src="../../../lib/rete.js?63e40a25"></script>
 <script>
 "use strict";
 // ---- il telefono come lama: dove punta sullo schermo. x e y da -1 a 1.
@@ -63,11 +63,11 @@ function BaseTel(g){let s=null,tocco=!POLSO||!POLSO.sensori||mem("polso-com")===
 // ---- freccette: punta, tieni premuto, scatta in avanti
 let giu=false,W=[],uT=0,dito=false,qx=0,qy=0;
 const K=BaseTel({mostra(s,tocco){dito=tocco;$("#cen").hidden=tocco;testo($("#tit"),s.tu?"Tocca a te":"Freccette");$("#tira").hidden=!s.tu;$("#att").hidden=!!s.tu;testo($("#att b"),"Tocca a "+(s.di||""));testo($("#att span"),s.r||"");testo($("#tira b"),giu?"Scatta o lascia":"Tieni premuto");testo($("#tira span"),s.r||"");[...$("#fre").children].forEach((i,k)=>i.className=k<(s.f||0)?"on":"");if(!s.mio&&giu){giu=false;$("#tira").classList.remove("giu")}},
-  moto(x,y,dt,w){const t=performance.now();W.push([t,x,y,w]);while(W.length&&t-W[0][0]>450)W.shift();if(!K||!K.s||!K.s.mio)return;if(giu&&w>6.5&&t-giu>260){lancia();return}if(t-uT>30){uT=t;K.manda({m:[+x.toFixed(3),+y.toFixed(3)]})}}});
+  moto(x,y,dt,w){const t=performance.now();W.push([t,x,y,w]);while(W.length&&t-W[0][0]>450)W.shift();if(!K||!K.s||!K.s.mio)return;if(giu&&w>6.5&&t-giu>260){lancia();return}if(t-uT>14){uT=t;K.manda({m:[+x.toFixed(3),+y.toFixed(3)]})}}});
 // il colpo muove il telefono: vale dove miravi un attimo prima che partisse
 function lancia(){if(!giu)return;giu=false;$("#tira").classList.remove("giu");vibra(25);let l=1;if(!dito&&W.length){const t=performance.now();let i=W.length-1;while(i>0&&(t-W[i][0]<50||W[i][3]>2.2))i--;l=[+W[i][1].toFixed(3),+W[i][2].toFixed(3)]}K.manda({l});if(K.s)testo($("#tira b"),"Tieni premuto")}
 {const T=$("#tira");let D=null;T.addEventListener("pointerdown",e=>{e.preventDefault();if(!K.s||!K.s.mio)return;try{T.setPointerCapture(e.pointerId)}catch{}giu=performance.now();T.classList.add("giu");testo($("#tira b"),"Scatta o lascia");vibra(12);D={x:e.clientX,y:e.clientY};K.manda({t:dito?2:1})});
- T.addEventListener("pointermove",e=>{if(!D||!dito||!giu)return;qx=Math.max(-1,Math.min(1,qx+(e.clientX-D.x)/T.clientWidth*1.6));qy=Math.max(-1,Math.min(1,qy-(e.clientY-D.y)/T.clientWidth*1.6));D={x:e.clientX,y:e.clientY};const t=performance.now();if(t-uT>30){uT=t;K.manda({m:[+qx.toFixed(3),+qy.toFixed(3)]})}});
+ T.addEventListener("pointermove",e=>{if(!D||!dito||!giu)return;qx=Math.max(-1,Math.min(1,qx+(e.clientX-D.x)/T.clientWidth*1.6));qy=Math.max(-1,Math.min(1,qy-(e.clientY-D.y)/T.clientWidth*1.6));D={x:e.clientX,y:e.clientY};const t=performance.now();if(t-uT>14){uT=t;K.manda({m:[+qx.toFixed(3),+qy.toFixed(3)]})}});
  T.addEventListener("pointerup",()=>{D=null;lancia()});T.addEventListener("pointercancel",()=>{D=null;lancia()})}
 $("#cen").onclick=()=>{K.G.centra();vibra(20)};
 

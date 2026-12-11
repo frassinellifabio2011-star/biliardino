@@ -11,7 +11,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #casa{position:fixed;inset:0;display:grid;grid-template-rows:1fr 24vh;background:linear-gradient(#fafcfc,#e6ecee 70%)}
 #griglia{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:2.6vh 2.8vh;padding:3.6vh 5vw 1.6vh}
 .can{position:relative;border-radius:var(--r);background:#fff;overflow:hidden;box-shadow:0 0 0 .45vh #c2ccd1,0 .9vh 1.6vh rgba(60,80,90,.18);transition:transform .16s,box-shadow .16s;text-align:left;display:block;width:100%;height:100%}
-.can img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:vaga 16s ease-in-out infinite alternate}@keyframes vaga{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-1.5%,1%)}}
+.dentro #casa,.dentro #apri{visibility:hidden}.dentro #casa *{animation-play-state:paused!important}.can img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:vaga 16s ease-in-out infinite alternate}@keyframes vaga{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-1.5%,1%)}}
 .can b{position:absolute;left:0;right:0;bottom:0;padding:.3em .7em .35em;background:rgba(255,255,255,.94);font-size:1.12em;line-height:1.1}.can.su,.can:hover:not(.vuoto):not(#col){transform:scale(1.035);box-shadow:0 0 0 .75vh var(--luce),0 1.6vh 3vh rgba(40,90,110,.28);z-index:2}
 #col{grid-column:4;grid-row:1/3;display:grid;align-content:center;justify-items:center;text-align:center;gap:1vh;padding:1.2vh;cursor:default}#col svg{display:block;width:min(31vh,17.5vw);height:auto;border-radius:.6vh}#col div{line-height:1.25}#col strong{display:block;font-size:1.65em;letter-spacing:.06em;font-weight:800}#col small{display:block;font-size:.8em;color:var(--mut);margin-top:.3em}
 .vuoto{box-shadow:inset 0 0 0 .4vh #d3dbdf;background:#eef2f3;display:grid;place-items:center;color:#aab6bc;font-weight:800;font-size:1.6em;cursor:default}
@@ -41,9 +41,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <section id="avv"><svg viewBox="0 0 120 120" fill="none" stroke="#eef3f4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="44" y="12" width="34" height="62" rx="7"/><path d="M56 64h10"/><path d="M61 74c0 14-24 10-24 24 0 8 8 10 14 10s16-2 16-11c0-10-12-9-6-23" stroke="#2fc1e4"/><path d="M92 26c6 8 6 22 0 30M30 26c-6 8-6 22 0 30" opacity=".6"/></svg><h1>Tieni forte il telefono</h1><p>Se hai un laccetto, mettilo al polso. Lascia spazio intorno a te, e tanta distanza dalla TV.</p><button class="pil" id="ok">Comincia</button></section>
 <div id="cursori"></div>
 <script>window.STANZA_PRE="polso-console-"</script>
-<script src="../lib/peerjs.min.js?a1470acb"></script>
+<script src="../lib/peerjs.min.js?96e70c25"></script>
 <script src="../lib/qrcode.js?fbb6b69b"></script>
-<script src="../lib/rete.js?3e452e17"></script>
+<script src="../lib/rete.js?63e40a25"></script>
 
 <script>
 "use strict";
@@ -122,9 +122,9 @@ const velo=f=>{$("#velo").classList.add("si");setTimeout(()=>{f();setTimeout(()=
 // ---- canale aperto, poi gioco
 function apri(g){if(stato!=="casa")return;scelto=g;stato="canale";M.apre();setTimeout(()=>stato==="canale"&&M.sigla(g.k),520);M.suona("scelta");$("#apri .foto").style.backgroundImage=`url(img/${g.k}.webp)`;testo($("#apri h2"),g.n);testo($("#apri p"),g.d);const b=G.querySelector(`[data-g=${g.k}]`).getBoundingClientRect(),a=$("#apri");a.hidden=false;if(a.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches)a.animate([{transformOrigin:"0 0",transform:`translate(${b.left}px,${b.top}px) scale(${b.width/innerWidth},${b.height/innerHeight})`,borderRadius:"60px"},{transformOrigin:"0 0",transform:"none",borderRadius:"0"}],{duration:360,easing:"cubic-bezier(.2,.8,.25,1)"});aggiorna()}
 function chiudi(){if(stato!=="canale")return;M.no();stato="casa";$("#apri").hidden=true;M.suona("casa");aggiorna()}
-function avvia(g=scelto){if(!g||gioco)return;M.parte();gioco=g;stato="gioco";inGioco=false;t0=Date.now();mostraCur();velo(()=>{$("#apri").hidden=true;const f=$("#vetro");f.hidden=false;$("#hm").hidden=false;f.src=BASE+g.tv;f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.addEventListener("pointermove",topo)}catch{}};M.suona(g.k==="calcio"?null:g.k);aggiorna()})}
+function avvia(g=scelto){if(!g||gioco)return;M.parte();gioco=g;stato="gioco";inGioco=false;t0=Date.now();mostraCur();velo(()=>{$("#apri").hidden=true;const f=$("#vetro");f.hidden=false;$("#hm").hidden=false;f.src=BASE+g.tv;document.documentElement.classList.add("dentro");f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.addEventListener("pointermove",topo)}catch{}};M.suona(g.k==="calcio"?null:g.k);aggiorna()})}
 function segnaTempo(){if(!gioco)return;const m=(Date.now()-t0)/60000;t0=Date.now();if(m<.3)return;const D=bacheca(),k=oggi();D[k]=D[k]||{};D[k][gioco.k]=Math.round(((D[k][gioco.k]||0)+m)*10)/10;salvaB(D)}
-function casa(){if(!gioco)return;segnaTempo();M.esce();$("#fCasa").hidden=true;M.piano(false);velo(()=>{figlio=null;gioco=null;stato="casa";inGioco=false;const f=$("#vetro");f.hidden=true;f.src="about:blank";$("#hm").hidden=true;M.suona("casa");aggiorna()})}
+function casa(){if(!gioco)return;segnaTempo();M.esce();$("#fCasa").hidden=true;M.piano(false);velo(()=>{figlio=null;gioco=null;stato="casa";inGioco=false;document.documentElement.classList.remove("dentro");const f=$("#vetro");f.hidden=true;f.src="about:blank";$("#hm").hidden=true;M.suona("casa");aggiorna()})}
 // tasto Casa dal telefono: il gioco va in pausa e si sceglie
 function chiedi(id){if(!gioco||stato!=="gioco")return;stato="chiede";if(inGioco&&figlio)figlio(id,{pausa:1});M.piano(true);M.si();testo($("#fCasa h2"),inGioco?"Pausa":"Torni ai giochi?");testo($("#cont"),inGioco?"Continua a giocare":"Resta qui");$("#fCasa").hidden=false;aggiorna()}
 function continua(){$("#fCasa").hidden=true;stato="gioco";M.piano(false);M.si();aggiorna()}

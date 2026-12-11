@@ -28,8 +28,8 @@ label{display:grid;gap:4px}input{width:100%;-webkit-user-select:text;user-select
 <div id="lama" hidden><div id="alto"><div><b id="pt"></b><small id="sot"></small></div><button id="pausa">Pausa</button></div><button id="cen"></button><i id="dito" hidden></i><div id="stop" hidden><b>Pausa</b><button class="go" id="rip">Riprendi</button><button id="menu">Torna al menu</button></div></div>
 <div id="giu" role="status" hidden></div>
 <script>window.STANZA_PRE="frutta-al-volo-"</script>
-<script src="../../../lib/peerjs.min.js?a1470acb"></script>
-<script src="../../../lib/rete.js?3e452e17"></script>
+<script src="../../../lib/peerjs.min.js?96e70c25"></script>
+<script src="../../../lib/rete.js?63e40a25"></script>
 
 <script>
 "use strict";
@@ -74,9 +74,9 @@ const $=q=>document.querySelector(q),mem=(k,v)=>{try{if(v===undefined)return loc
 let id=new URLSearchParams(location.search).get("id")||mem("bil-id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4);mem("bil-id",id)}
 let ws=null,s=null,stanza=pulito(location.hash.slice(1)),KC=POLSO?"polso-com":"frutta-com",tocco=mem(KC)==="tocco",conta=0;const manda=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
 $("#nome").value=mem("bil-nome")||"";$("#cod").hidden=stanza.length===6;addEventListener("hashchange",()=>location.reload());
-// ---- la lama: i punti partono a coppie, trenta volte al secondo
+// ---- la lama: ogni punto parte subito, fino a sessanta al secondo
 const SENS=[["Calma",.7],["Normale",1],["Veloce",1.45]];let se=+(mem("frutta-sens")||1),coda=[],nuovo=false,ux=9,uy=9,fermo=0;
-function punto(x,y,dt){const q=Math.abs(x-ux)+Math.abs(y-uy);if(q<.0015){fermo+=dt;if(!coda.length)return}coda.push(Math.round(x*1000),Math.round(y*1000),Math.round((dt+fermo)*1000));fermo=0;ux=x;uy=y;if(coda.length>=6||q<.0015)spedisci()}
+function punto(x,y,dt){const q=Math.abs(x-ux)+Math.abs(y-uy);if(q<.0015){fermo+=dt;if(!coda.length)return}coda.push(Math.round(x*1000),Math.round(y*1000),Math.round((dt+fermo)*1000));fermo=0;ux=x;uy=y;if(coda.length>=3||q<.0015)spedisci()}
 function spedisci(){if(!coda.length)return;manda(nuovo?{c:coda,n:1}:{c:coda});coda=[];nuovo=false}
 const G=Puntatore({colpi:true,cambia:()=>{nuovo=true;mostra()},su:(x,y,dt)=>{if(!tocco&&s&&!document.hidden)punto(x,y,dt)}});G.forza=mem(KC)==="incl";G.sens=SENS[se][1];
 const centra=()=>{G.centra();nuovo=true;vibra(18)};

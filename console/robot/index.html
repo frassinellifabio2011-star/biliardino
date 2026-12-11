@@ -10,18 +10,18 @@ button{font:inherit;color:inherit;min-height:2.7em;border:0;border-radius:2em;ba
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #bis{position:absolute;left:1.8vw;top:3vh;display:grid;gap:.6em;margin:0;padding:0;list-style:none;justify-items:start}#bis b{font-size:1.35em;font-weight:800;margin-left:.2em}#clk{position:absolute;right:1.8vw;top:3vh;background:#f8fafa;border-radius:1.4em;padding:.25em 1em;font-size:1.5em;font-weight:800;font-variant-numeric:tabular-nums}#clk:empty{display:none}#clk.al{background:#c81f14;color:#fff;font-size:2.4em}#msg{top:8vh}
 </style></head><body><canvas id="cv" aria-label="Occhio al robot"></canvas><div id="hud" hidden><div id="hg"><ul id="bis"></ul><div id="clk"></div></div><div id="msg" role="status"><b></b><span></span></div><div id="bt"><button id="pausa">Pausa</button><button id="esci">Esci</button></div></div><main id="sala" hidden><h1>Occhio al robot</h1><div id="esito" hidden><b></b><p></p></div><p>Il robot pulitore fa la guardia ai biscotti. Corri finché dorme, immobile quando apre gli occhi.</p><ul id="chi"></ul><button id="vai">Gioca</button><div id="opz" style="display:grid;gap:.8em"></div></main><div id="car">Un momento</div>
-<script src="../../lib/rete.js?3e452e17"></script>
+<script src="../../lib/rete.js?63e40a25"></script>
 <script>
 "use strict";
 // ---- nitidezza della TV: scende solo se fatica a lungo, risale da sola nei momenti fermi ------------------
-// una finestra sono 90 fotogrammi (un secondo e mezzo). Un singhiozzo non conta; tre finestre lente di fila sì.
+// una finestra sono 90 fotogrammi (un secondo e mezzo). Un singhiozzo non conta; tre finestre lente di fila sì, e ne basta una se è lenta davvero (sotto i 40 al secondo).
 // se un livello non regge lo si riprova più tardi, ogni volta aspettando il doppio
 function Ritmo(liv,max=4){let n=0,som=0,lenti=0,male=0,bene=0,meta=false;const no=Array(max+2).fill(0);let noM=0;
   return{get liv(){return liv},get meta(){return meta},
     // gap: millisecondi fra due fotogrammi; fermo: palla non in gioco. Vero se è cambiato qualcosa
     passo(gap,fermo){n++;som+=gap;if(gap>(meta?42:21.5))lenti++;
       if(n>=90){const media=som/n,q=lenti/n;n=som=lenti=0;if(q>.3||media>(meta?40:21)){male++;bene=0}else{male=Math.max(0,male-1);bene++}
-        if(male>=(media>30&&!meta?2:3)){male=bene=0;if(liv>0){no[liv]++;liv--;return true}if(!meta){meta=true;noM++;return true}return false}}
+        if(male>=(media>25&&!meta?1:3)){male=bene=0;if(liv>0){no[liv]++;liv--;return true}if(!meta){meta=true;noM++;return true}return false}}
       if(!fermo)return false;
       if(meta){if(bene>=20*2**Math.min(noM-1,3)){meta=false;bene=0;return true}}
       else if(liv<max&&bene>=8*2**Math.min(no[liv+1],4)){liv++;bene=0;return true}
@@ -67,9 +67,13 @@ function Quadro(c,foto){let k=1,ox=0,oy=0,d=1,z=1,zx=800,zy=450;const x=c.getCon
     zoom(a,b,e){if(Math.abs(a-z)+Math.abs(b-zx)/900+Math.abs(e-zy)/900<.0004)return;z=a;zx=b;zy=e;sistema()},
     inizio(){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(k*z*d,0,0,k*z*d,(ox+(zx-zx*z)*k)*d,(oy+(zy-zy*z)*k)*d)},
     da:e=>[(e.clientX-ox)/k,(e.clientY-oy)/k],get k(){return k}}}
-const foto=s=>{const i=new Image;i.src=s;return i},dentroImg=i=>i&&i.complete&&i.naturalWidth>0;
+const FOTO=new Map,foto=s=>{let i=FOTO.get(s);if(!i){i=new Image;i.src=s;FOTO.set(s,i)}return i},dentroImg=i=>i&&i.complete&&i.naturalWidth>0;
 // cartellino con il nome, uguale in tutti i giochi
-function targa(x,t,cx,cy,col,alt=30){x.font=`800 ${alt}px "M PLUS Rounded 1c","Trebuchet MS",sans-serif`;const w=x.measureText(t).width+alt*1.1,h=alt*1.5;x.fillStyle="#f8fafa";x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,h/2);x.fill();x.lineWidth=alt*.17;x.strokeStyle=col;x.stroke();x.fillStyle="#2b363c";x.textAlign="center";x.textBaseline="middle";x.fillText(t,cx,cy+alt*.06)}
+// il cartellino si dipinge una volta sola alla grandezza vera dello schermo, poi si copia
+const TARGHE=new Map;document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener("loadingdone",()=>TARGHE.clear());function targa(x,t,cx,cy,col,alt=30){const s=Math.max(.2,Math.round(Math.hypot(x.getTransform().a,x.getTransform().b)*20)/20),k=t+"|"+col+"|"+alt+"|"+s;let q=TARGHE.get(k);
+  if(!q){if(TARGHE.size>60)TARGHE.clear();const c=document.createElement("canvas"),y=c.getContext("2d");y.font=`800 ${alt}px "M PLUS Rounded 1c","Trebuchet MS",sans-serif`;const w=y.measureText(t).width+alt*1.6,h=alt*2;c.width=Math.ceil(w*s);c.height=Math.ceil(h*s);y.setTransform(s,0,0,s,0,0);cartellino(y,t,w/2,h/2,col,alt);q={c,w:c.width/s,h:c.height/s,dx:w/2,dy:h/2};TARGHE.set(k,q)}
+  x.drawImage(q.c,cx-q.dx,cy-q.dy,q.w,q.h)}
+function cartellino(x,t,cx,cy,col,alt){x.font=`800 ${alt}px "M PLUS Rounded 1c","Trebuchet MS",sans-serif`;const w=x.measureText(t).width+alt*1.1,h=alt*1.5;x.fillStyle="#f8fafa";x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,h/2);x.fill();x.lineWidth=alt*.17;x.strokeStyle=col;x.stroke();x.fillStyle="#2b363c";x.textAlign="center";x.textBaseline="middle";x.fillText(t,cx,cy+alt*.06)}
 // il frutto di un giocatore; senza console, un tondo colorato
 function pupazzo(x,a,cx,cy,g,nero){const i=a.foto||(a.foto=a.img?foto(a.img):null);x.save();x.translate(cx,cy);if(nero)x.filter="brightness(.22)";if(dentroImg(i))x.drawImage(i,-g/2,-g/2,g,g);else{x.fillStyle=a.col;x.beginPath();x.arc(0,0,g*.33,0,7);x.fill()}x.restore()}
 

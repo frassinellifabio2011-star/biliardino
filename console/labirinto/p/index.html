@@ -10,7 +10,7 @@ button{font:inherit;color:inherit;min-height:56px;border:0;border-radius:28px;ba
 @media(orientation:landscape) and (max-height:520px){#area{grid-template-columns:1fr 1fr;grid-template-rows:1fr;padding-top:70px}#piatto{width:auto;height:100%}}
 </style></head><body><main id="sala" hidden><h1>Labirinto</h1><p id="es" hidden></p><button class="go" id="vai">Gioca</button><p>Tieni il telefono <b>piatto davanti a te</b>, come un vassoio, e inclinalo dove vuoi mandare la biglia. Se tira da una parte, tocca <b>Questo è piatto</b>.</p><div class="due" id="opz"></div></main><div id="gioco" hidden><div id="alto"><b id="tit"></b><button id="pausa">Pausa</button></div><div id="area"><div id="piatto"><div id="bi"></div><div id="st" hidden></div></div><button id="pi">Questo è piatto</button></div>
 <div id="velo" hidden><b>Pausa</b><button class="go" id="rip">Riprendi</button><button id="menu">Torna al menu</button></div></div><div id="giu" role="status" hidden></div>
-<script src="../../../lib/rete.js?3e452e17"></script>
+<script src="../../../lib/rete.js?63e40a25"></script>
 <script>
 "use strict";
 // ---- il telefono come lama: dove punta sullo schermo. x e y da -1 a 1.
@@ -69,7 +69,7 @@ const K=BaseTel({mostra(s,tocco){if(dito!==tocco||!uT){dito=tocco;$("#pi").hidde
     // girato di lato lo schermo, girano anche i comandi
     const a=-((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180,dx=-(up[0]-z[0])/.42,dy=(up[1]-z[1])/.42;invia(dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a))}});
 const morto=v=>Math.abs(v)<.05?0:v-Math.sign(v)*.05;
-function invia(x,y,forza){const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}x=morto(x);y=morto(y);$("#bi").style.transform=`translate(${x*170}%,${y*170}%)`;const t=performance.now();if(!forza&&(t-uT<33||Math.abs(x-ux)+Math.abs(y-uy)<.008)||K.s&&K.s.st!=="gioco")return;uT=t;ux=x;uy=y;K.manda({i:[+x.toFixed(3),+y.toFixed(3)]})}
+function invia(x,y,forza){const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}x=morto(x);y=morto(y);$("#bi").style.transform=`translate(${x*170}%,${y*170}%)`;const t=performance.now();if(!forza&&(t-uT<14||Math.abs(x-ux)+Math.abs(y-uy)<.004)||K.s&&K.s.st!=="gioco")return;uT=t;ux=x;uy=y;K.manda({i:[+x.toFixed(3),+y.toFixed(3)]})}
 $("#pi").onclick=()=>{if(up)z=[up[0],up[1]];vibra(20)};
 {const P=$("#piatto");let g=false;const f=e=>{const r=P.getBoundingClientRect();invia((e.clientX-r.left-r.width/2)/(r.width*.38),(e.clientY-r.top-r.height/2)/(r.height*.38))};P.addEventListener("pointerdown",e=>{if(!dito)return;g=true;try{P.setPointerCapture(e.pointerId)}catch{}f(e)});P.addEventListener("pointermove",e=>g&&f(e));for(const n of["pointerup","pointercancel"])P.addEventListener(n,()=>{if(g){g=false;invia(0,0,true)}})}
 

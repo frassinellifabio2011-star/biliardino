@@ -92,10 +92,10 @@ form{display:flex;gap:8px}form input{flex:1;-webkit-user-select:text;user-select
   <div id="velo" hidden><b></b><button class="go" id="ripr">Riprendi</button><button id="esci">Torna al menu</button></div></div>
 </div>
 <div id="giu" hidden>Collegamento perso, riprovo…</div>
-<script src="../lib/peerjs.min.js?a1470acb"></script>
-<script src="../lib/rete.js?3e452e17"></script>
+<script src="../lib/peerjs.min.js?96e70c25"></script>
+<script src="../lib/rete.js?63e40a25"></script>
 <script src="../lib/gesti.js?071a45f0"></script>
-<script>window.ONLINE=true</script>
+<script>window.ONLINE=true;window.MODPRE="../modelli/"</script>
 <script>
 "use strict";
 const $=q=>document.querySelector(q),mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
@@ -189,7 +189,7 @@ function corsa(T,v){Q.da=performance.now();Q.T=T;Q.tot=T+v*1.9;Q.v=v;Q.fino=Q.da
 // Tira: tocco = calcio; tenuto = carica, e il dito sceglie l'angolo
 const K={el:$("#tira"),forza:$("#tira .forza"),punto:$("#tira .porta i"),b:$("#tira b"),curva:$("#curva path"),e:0,d:null,t:0,a:0};
 K.el.addEventListener("pointerdown",e=>{e.preventDefault();if(K.d)return;try{K.el.setPointerCapture(e.pointerId)}catch{}K.d={id:e.pointerId,y0:e.clientY,x0:e.clientX,xi:e.clientX,yi:e.clientY,t0:performance.now()};K.e=0;K.a=0;K.el.classList.add("giu");manda({carica:1})});
-K.el.addEventListener("pointermove",e=>{const d=K.d;if(!d||d.id!==e.pointerId)return;const l=Math.min(90,K.el.clientHeight*.38);K.a=Math.max(-1,Math.min(1,(e.clientY-d.y0)/l));d.x=e.clientX;d.y=e.clientY;{const c=Math.max(-1,Math.min(1,(e.clientX-d.x0)*dir()/Math.min(110,K.el.clientWidth*.4))),f=Math.abs(c)<.22?0:(c-Math.sign(c)*.22)/.78;K.e=f*(K.a>0?-1:1)}if(Math.abs(e.clientY-d.y0)>l)d.y0=e.clientY-K.a*l;const ora=performance.now();if(ora-K.t>35){K.t=ora;manda({mira:+K.a.toFixed(2)})}});
+K.el.addEventListener("pointermove",e=>{const d=K.d;if(!d||d.id!==e.pointerId)return;const l=Math.min(90,K.el.clientHeight*.38);K.a=Math.max(-1,Math.min(1,(e.clientY-d.y0)/l));d.x=e.clientX;d.y=e.clientY;{const c=Math.max(-1,Math.min(1,(e.clientX-d.x0)*dir()/Math.min(110,K.el.clientWidth*.4))),f=Math.abs(c)<.22?0:(c-Math.sign(c)*.22)/.78;K.e=f*(K.a>0?-1:1)}if(Math.abs(e.clientY-d.y0)>l)d.y0=e.clientY-K.a*l;const ora=performance.now();if(ora-K.t>14){K.t=ora;manda({mira:+K.a.toFixed(2)})}});
 const quanto=()=>K.d?Math.max(0,Math.min(1,(performance.now()-K.d.t0-160)/750)):0,trema=()=>!!K.d&&performance.now()-K.d.t0>(norm&&!(s&&s.prova)?1700:2300);
 const lascia=(e,via)=>{if(!K.d||K.d.id!==e.pointerId)return;const d=K.d,p=quanto(),t=trema();K.d=null;K.el.classList.remove("giu","carica","pieno","trema");K.forza.style.transform="scaleY(0)";const dx=(d.x??d.xi)-d.xi,dy=(d.y??d.yi)-d.yi,v=performance.now()-d.t0;if(via&&v<260&&Math.max(Math.abs(dx),Math.abs(dy))>32){const w=Math.abs(dx)>Math.abs(dy)?"avanti":dy<0?"su":"giu";manda({passa:w});K.el.classList.add("passa");testo(K.b,w==="avanti"?avanti():w==="su"?"↑":"↓");setTimeout(()=>{K.el.classList.remove("passa");testo(K.b,"Tira")},380);return}if(via){manda({mira:+K.a.toFixed(2)});manda({tira:1,p:+p.toFixed(2),eff:+K.e.toFixed(2),trema:t});F.gira=1}else manda({lascia:1})};
 K.el.addEventListener("pointerup",e=>lascia(e,true));K.el.addEventListener("pointercancel",e=>lascia(e,false));K.el.addEventListener("click",e=>{if(e.detail===0)manda({tira:1})});
@@ -197,7 +197,7 @@ for(const[q,m]of[["#mossa",{azione:1}]]){const b=$(q);b.addEventListener("pointe
 function giro(){requestAnimationFrame(giro);if($("#gioco").hidden){if(K.d){K.d=null;K.el.className="";K.forza.style.transform="scaleY(0)"}return}
   if(Q.fino){const o=performance.now()-Q.da;if(o>Q.tot){Q.fino=0;Q.el.classList.remove("tempo");mostra()}else{Q.i.style.transform=`translateX(${(o/Q.tot*(Q.el.clientWidth-8)).toFixed(0)}px)`;testo(Q.b,o>Q.T-Q.v?"Ora!":"Aspetta")}}
   if(K.d){const p=quanto(),c=K.el.classList;if(p>0&&!c.contains("carica")){c.remove("giu");c.add("carica")}if(p>=1&&!c.contains("pieno")){c.add("pieno");if(navigator.vibrate)try{navigator.vibrate(18)}catch{}}if(trema())c.add("trema");K.forza.style.transform=`scaleY(${p.toFixed(3)})`;K.punto.style.top=50+K.a*46+"%";const s1=dir()>0,x0=s1?12:88,x1=s1?90:10,y1=50+K.a*38;K.curva.setAttribute("d",`M${x0} 50Q50 ${(50+y1)/2-K.e*52} ${x1} ${y1}`)}
-  if(!due||s&&s.prova){F.gira*=.86;const h=F.el.clientHeight;F.man.style.transform=`translateY(${((F.f-.5)*Math.max(0,h-170)).toFixed(1)}px)`;F.rig.style.transform=`translateX(${((F.gira*40+F.a*34)*dir()).toFixed(1)}px)`;if(norm)rig.setAttribute("transform",`rotate(${(-(F.a*77+F.gira*55)*dir()).toFixed(0)})`);const y=+F.f.toFixed(3),ora=performance.now();const a=+F.a.toFixed(2);if((y!==F.ultimo||a!==F.ua)&&ora-F.t>22){F.t=ora;F.ultimo=y;F.ua=a;manda({y,a})}return}
+  if(!due||s&&s.prova){F.gira*=.86;const h=F.el.clientHeight;F.man.style.transform=`translateY(${((F.f-.5)*Math.max(0,h-170)).toFixed(1)}px)`;F.rig.style.transform=`translateX(${((F.gira*40+F.a*34)*dir()).toFixed(1)}px)`;if(norm)rig.setAttribute("transform",`rotate(${(-(F.a*77+F.gira*55)*dir()).toFixed(0)})`);const y=+F.f.toFixed(3),ora=performance.now();const a=+F.a.toFixed(2);if((y!==F.ultimo||a!==F.ua)&&ora-F.t>12){F.t=ora;F.ultimo=y;F.ua=a;manda({y,a})}return}
   for(const z of Z){z.gira*=.86;const h=z.el.clientHeight;z.man.style.transform=`translateY(${((z.f-.5)*Math.max(0,h-170)).toFixed(1)}px)`;z.rig.style.transform=`translateX(${((z.a*34+z.gira*40)*dir()).toFixed(1)}px)`}
   if($("#seq").textContent&&performance.now()-seqT>1500)$("#seq").textContent="";
   if(sporco){sporco=false;manda({c:[+Z[0].f.toFixed(3),+Z[0].a.toFixed(2),+Z[1].f.toFixed(3),+Z[1].a.toFixed(2),tieni]})}}
