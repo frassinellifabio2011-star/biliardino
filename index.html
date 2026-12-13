@@ -394,7 +394,7 @@ function auto(S,r,o,L,hands,dt){
   const MV=S.mv&&!S.mv.passo?S.mv:S.dopo&&S.t<S.dopo.resta?S.dopo:null;if(hands&&MV&&MV.t!==r.t&&(r.gk||r.n===2)){const V=MV;if(V.gs==null){const ye=V.L[V.L.length-1].y1,na=Math.abs(ye-H/2)>6?(ye<H/2?1:-1):-V.u;V.gs=S.rnd()<.5+L.cov*.6?na:-na;V.gc=S.rnd()<Math.min(.92,L.cov+.35)}
     if(r.gk||V.gc){const ty=H/2+(r.gk?V.gs:-V.gs)*(GY-3),y1=r.gk?H/2+V.gs*(GY-4):(S.mv?by:V.y0)+(ty-(S.mv?by:V.y0))*((S.mv?bx:V.x0)-r.x)/((S.mv?bx:V.x0)-(r.dir>0?0:W));let d0=1e9,m=r.s;for(const y0 of r.base){const q=y1-y0;if(Math.abs(q)<=r.tr&&Math.abs(q-r.s)<d0){d0=Math.abs(q-r.s);m=q}}c.to=m+A.err*.3;return c}}
   // tiro caricato dagli avversari: si sceglie un angolo, e chi è bravo ogni tanto legge la mira
-  const C=S.car;if(hands&&C&&C.t!==r.t&&S.t-C.at<.3&&(r.gk||r.n===2)){if(S.t>C.next){C.next=S.t+.45+S.rnd()*.4;C.gs=S.rnd()<L.cov&&Math.abs(C.a)>.15?C.a:S.rnd()*2-1;C.gc=S.rnd()<L.cov}
+  const C=S.car;if(hands&&C&&C.t!==r.t&&S.t-C.at<.3&&(r.gk||r.n===2)){if(S.t>C.next){C.next=S.t+.45+S.rnd()*.4;const Hb=S.abit&&S.abit[C.t],ab=Hb&&Hb.length>=3?Hb.reduce((x,y)=>x+y,0)/Hb.length:0;C.gs=S.rnd()<L.cov&&Math.abs(C.a)>.15?C.a:Math.abs(ab)>.25&&S.rnd()<.3+.4*Math.min(1,Math.abs(ab))?clamp(ab*1.2,-1,1):S.rnd()*2-1;C.gc=S.rnd()<L.cov}
     if(r.gk||C.gc){const ty=H/2+(r.gk?C.gs:-C.gs)*(GY-2.6),gx=r.dir>0?0:W,y1=C.y+(ty-C.y)*(C.x-r.x)/(C.x-gx);let d0=1e9,m=r.s;for(const y0 of r.base){const q=y1-y0;if(Math.abs(q)<=r.tr&&Math.abs(q-r.s)<d0){d0=Math.abs(q-r.s);m=q}}c.to=m+A.err*.3;return c}}
   const T=S.tk,mx=S.rule.max,mine=T&&T.t===r.t&&T.p===r.t*2+(r.i===team(S,r.t)[0].i||r.i===team(S,r.t)[1].i?0:1),L1=mine&&mx&&T.n>=mx,no=mine&&(L1||S.rule.dbl&&T.rod===r.i&&!T.wall&&!T.par);
   if(no&&reach){c.lift=true;c.to=r.s;A.ready=0;return c}
@@ -1030,7 +1030,7 @@ function arriva(id,m){
   // tiro caricato: si tiene, si trascina verso l'angolo, si lascia
   if(m.carica){p.col={on:true,max:p.norm&&!g.prova?6.5:40,a:0,p:0,forza:0,dal:g.S.t,via:0};p.vuole=0}if(m.lascia)p.col=null;
   if(p.col&&typeof m.mira==="number")p.col.a=num(m.mira,0,-1,1);
-  if(m.tira){const C=p.col;if(C){C.on=false;C.p=num(m.p,0,0,1);C.e=num(m.eff,0,-1,1);C.trema=!!m.trema;C.via=C.p>0?g.S.t+.26:0}p.tiro=g.S.t+.09;p.vuole=0}
+  if(m.tira){const C=p.col;if(C){C.on=false;C.p=num(m.p,0,0,1);if(C.p>0&&p.team>=0){const A=g.S.abit||(g.S.abit=[[],[]]);A[p.team].push(C.a);if(A[p.team].length>6)A[p.team].shift()}C.e=num(m.eff,0,-1,1);C.trema=!!m.trema;C.via=C.p>0?g.S.t+.26:0}p.tiro=g.S.t+.09;p.vuole=0}
   const pt=solo()?chiSolo()===id?0:-1:p.team,ph=!solo()&&pt>=0&&sq(pt).length>1?p.ruolo:null;
   if(m.azione&&pt>=0&&g.state==="play"){if(g.salta())return;const Mv=g.S.mv;if(Mv&&!Mv.passo&&Mv.t===pt&&(ph==null||Mv.h===ph))p.batte=g.S.t+.06;else if(azione(p,pt,ph)==="para"){p.para=chiediPara(g.S,p.para);p.vuole=0}else if(!g.S.train&&g.S.en[pt]<MAXEN)g.say("Mossa non carica: passa e para per caricarla","#f7c52b",1.4);else p.vuole=g.S.t+1.8}
   if(["su","giu","avanti"].includes(m.passa)&&pt>=0&&g.state==="play"){if(g.salta())return;p.col=null;p.tiro=0;if(!passa(g.S,pt,m.passa,ph))g.say("Per passare serve la palla vicina al piede","#f7c52b",1.2)}
